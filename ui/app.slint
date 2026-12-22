@@ -1,0 +1,152 @@
+import { Theme } from "theme.slint";
+import { SettingRow, OptionItem, StepItem } from "types.slint";
+// Inter is embedded so the app looks the same everywhere (SIL OFL, see fonts/).
+import "fonts/Inter-Regular.otf";
+import "fonts/Inter-SemiBold.otf";
+import "fonts/Inter-Bold.otf";
+import "fonts/Inter-ExtraBold.otf";
+import { ConnectingScreen, BeamingScreen } from "screens.slint";
+import { OnePage } from "page.slint";
+
+export { SettingRow, OptionItem, StepItem }
+
+// LumaCast's one page, for LumaBeam. Sizes are in rem, and 1rem tracks the window size.
+export component AppWindow inherits Window {
+    title: "LumaBeam";
+    icon: @image-url("icons/lumabeam.svg");
+    preferred-width: 1280px;
+    preferred-height: 720px;
+    min-width: 640px;
+    min-height: 360px;
+    background: Theme.bg;
+    default-font-family: "Inter";
+    in property <float> text-share: 0.85;
+    in property <float> text-cap: 16;
+    default-font-size: min(min(self.width / 100, self.height / 56.25) * root.text-share, root.text-cap * 1px);
+
+    // 0 ready, 1 connecting, 2 beaming, 3 settings
+    in property <int> screen;
+    in property <string> receiver-name;
+    in property <string> status-text;
+    in property <bool> status-error;
+    in property <[string]> chips;
+    in property <string> corner-text;
+    in property <string> error-text;
+    in property <string> fix-text;
+    in property <string> page-pin;
+
+    in property <string> source-name;
+    in property <[StepItem]> steps;
+    in property <string> pin;
+    in property <string> beam-detail;
+
+    in property <[SettingRow]> rows;
+    in property <bool> editing-name;
+    in property <int> ready-focus;
+    in property <[string]> overview;
+    in property <bool> pin-on;
+    in property <bool> sound-on;
+    in property <[StepItem]> ticks;
+    in property <[SettingRow]> details;
+    in property <bool> details-open;
+    in property <bool> about-open;
+    in property <[SettingRow]> about;
+
+    // "up" "down" "left" "right" "enter" "back" "fullscreen"
+    callback key(string);
+    callback open-settings();
+    callback close-settings();
+    callback rename();
+    callback toggle-details();
+    callback show-about(bool);
+    callback disconnect();
+    callback fix();
+    callback row-clicked(int);
+    callback option-clicked(int, int);
+    callback name-accepted(string);
+
+    public function focus-main() {
+        main.focus();
+    }
+
+    forward-focus: main;
+
+    main := FocusScope {
+        key-pressed(event) => {
+            if (event.text == Key.UpArrow) {
+                root.key("up");
+                return accept;
+            }
+            if (event.text == Key.DownArrow) {
+                root.key("down");
+                return accept;
+            }
+            if (event.text == Key.LeftArrow) {
+                root.key("left");
+                return accept;
+            }
+            if (event.text == Key.RightArrow) {
+                root.key("right");
+                return accept;
+            }
+            if (event.text == Key.Return || event.text == Key.Space) {
+                root.key("enter");
+                return accept;
+            }
+            if (event.text == Key.Escape || event.text == Key.Back) {
+                root.key("back");
+                return accept;
+            }
+            if (event.text == Key.F11) {
+                root.key("fullscreen");
+                return accept;
+            }
+            reject
+        }
+
+        if root.screen == 0 || root.screen == 3: OnePage {
+            name: root.receiver-name;
+            status: root.status-text;
+            status-error: root.status-error;
+            version: root.corner-text;
+            error: root.error-text;
+            chips: root.chips;
+            pin: root.page-pin;
+            fix-text: root.fix-text;
+            editing: root.editing-name;
+            remote-focus: root.ready-focus;
+            panel-open: root.screen == 3;
+            rows: root.rows;
+            overview: root.overview;
+            pin-on: root.pin-on;
+            sound-on: root.sound-on;
+            ticks: root.ticks;
+            tables: root.details;
+            hardware-open: root.details-open;
+            about-open: root.about-open;
+            about: root.about;
+            can-fullscreen: true;
+            rename => { root.rename(); }
+            name-accepted(t) => { root.name-accepted(t); }
+            open-panel => { root.open-settings(); }
+            close-panel => { root.close-settings(); }
+            toggle-hardware => { root.toggle-details(); }
+            show-about(open) => { root.show-about(open); }
+            fullscreen => { root.key("fullscreen"); }
+            fix => { root.fix(); }
+            row-clicked(i) => { root.row-clicked(i); }
+            option-clicked(i, j) => { root.option-clicked(i, j); }
+        }
+        if root.screen == 1: ConnectingScreen {
+            source: root.source-name;
+            steps: root.steps;
+            pin: root.pin;
+            cancel => { root.disconnect(); }
+        }
+        if root.screen == 2: BeamingScreen {
+            source: root.source-name;
+            detail: root.beam-detail;
+            disconnect => { root.disconnect(); }
+        }
+    }
+}

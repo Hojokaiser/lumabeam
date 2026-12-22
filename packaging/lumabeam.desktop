@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=LumaBeam
+GenericName=Screen Mirroring Receiver
+Comment=Beam your iPhone or Mac onto the screen
+Exec=lumabeam
+Icon=lumabeam
+Terminal=false
+Categories=AudioVideo;Video;Network;
+Keywords=Screen Mirroring;Mirror;Wireless Display;Beam;
+StartupNotify=true
+StartupWMClass=lumabeam

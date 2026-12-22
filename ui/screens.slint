@@ -1,0 +1,236 @@
+import { Theme } from "theme.slint";
+import { SettingRow, OptionItem, StepItem } from "types.slint";
+import { Pill } from "widgets.slint";
+
+// ---------------------------------------------------------------- Ready
+
+// One line of the "how to cast" list: the system, then what to use there.
+export component CastWay inherits HorizontalLayout {
+    in property <string> system;
+    in property <string> way;
+    spacing: 1.2rem;
+    Text {
+        width: 10rem;
+        text: root.system;
+        color: Theme.fg;
+        font-size: 1.5rem;
+        font-weight: 600;
+        horizontal-alignment: right;
+        vertical-alignment: center;
+    }
+    Text {
+        width: 26rem;
+        text: root.way;
+        color: Theme.muted;
+        font-size: 1.5rem;
+        vertical-alignment: center;
+    }
+}
+
+// ---------------------------------------------------------------- Connecting
+
+export component ConnectingScreen inherits Rectangle {
+    in property <string> source;
+    in property <[StepItem]> steps;
+    /// Non-empty when the sender asked for a PIN.
+    in property <string> pin;
+    callback cancel();
+
+    background: Theme.bg;
+
+    VerticalLayout {
+        alignment: center;
+        spacing: 0.6rem;
+        padding: 3rem;
+        Text {
+            text: "Beam me up!";
+            color: Theme.fg;
+            font-size: 3.4rem;
+            font-weight: 800;
+            horizontal-alignment: center;
+        }
+        if root.pin == "": Text {
+            text: root.source;
+            color: Theme.muted;
+            font-size: 1.45rem;
+            horizontal-alignment: center;
+        }
+        if root.pin != "": Text {
+            text: "Type this PIN on " + root.source + ":";
+            color: Theme.muted;
+            font-size: 1.8rem;
+            horizontal-alignment: center;
+        }
+        if root.pin != "": Text {
+            text: root.pin;
+            color: Theme.accent;
+            font-size: 7rem;
+            font-weight: 800;
+            letter-spacing: 0.3rem;
+            horizontal-alignment: center;
+        }
+        if root.pin == "": HorizontalLayout {
+            alignment: center;
+            padding-top: 2rem;
+            VerticalLayout {
+                spacing: 1rem;
+                for step in root.steps: HorizontalLayout {
+                    spacing: 1.1rem;
+                    Rectangle {
+                        width: 2rem;
+                        height: 2rem;
+                        border-radius: 1rem;
+                        border-width: 0.22rem;
+                        border-color: step.state == 2 ? Theme.ok : step.state == 1 ? Theme.accent : Theme.line;
+                        background: step.state == 2 ? Theme.ok : transparent;
+                        opacity: step.state == 1 ? 0.55 + 0.45 * sin(animation-tick() / 1s * 360deg) : 1;
+                        if step.state == 2: Path {
+                            width: 1rem;
+                            height: 0.75rem;
+                            viewbox-width: 12;
+                            viewbox-height: 9;
+                            commands: "M 1 4.5 L 4.5 8 L 11 1";
+                            stroke: Theme.bg;
+                            stroke-width: 0.22rem;
+                            fill: transparent;
+                        }
+                    }
+                    Text {
+                        text: step.label;
+                        color: step.state == 0 ? Theme.muted : Theme.fg;
+                        font-size: 1.55rem;
+                        vertical-alignment: center;
+                    }
+                }
+            }
+        }
+        HorizontalLayout {
+            alignment: center;
+            padding-top: 2.4rem;
+            Pill {
+                text: "Cancel";
+                focused: true;
+                clicked => {
+                    root.cancel();
+                }
+            }
+        }
+    }
+}
+
+// ---------------------------------------------------------------- Casting
+
+// The picture is in its own window (UxPlay draws it), so this one says who is beaming.
+export component BeamingScreen inherits Rectangle {
+    in property <string> source;
+    in property <string> detail;
+    callback disconnect();
+
+    background: Theme.bg;
+
+    VerticalLayout {
+        alignment: center;
+        spacing: 0.9rem;
+        padding: 3rem;
+        HorizontalLayout {
+            alignment: center;
+            Image {
+                source: @image-url("icons/lumabeam.svg");
+                width: 7rem;
+                height: 7rem;
+            }
+        }
+        Text {
+            text: root.source;
+            color: Theme.fg;
+            font-size: 3.4rem;
+            font-weight: 800;
+            horizontal-alignment: center;
+            overflow: elide;
+        }
+        Text {
+            text: "● Live";
+            color: Theme.ok;
+            font-size: 1.4rem;
+            font-weight: 600;
+            horizontal-alignment: center;
+        }
+        Text {
+            text: root.detail;
+            color: Theme.muted;
+            font-size: 1.45rem;
+            horizontal-alignment: center;
+            wrap: word-wrap;
+        }
+        HorizontalLayout {
+            alignment: center;
+            padding-top: 2rem;
+            Pill {
+                text: "Disconnect";
+                icon: @image-url("icons/stop.svg");
+                focused: true;
+                clicked => {
+                    root.disconnect();
+                }
+            }
+        }
+    }
+}
+
+// ---------------------------------------------------------------- Settings
+
+export component SettingRowView inherits VerticalLayout {
+    in property <SettingRow> item;
+    in property <bool> editing;
+    callback activate();
+    callback option-clicked(int);
+    callback step(int);
+    callback name-accepted(string);
+
+    if root.item.kind == "card": Rectangle {
+        border-radius: 1.2rem;
+        background: Theme.panel;
+        border-width: 1px;
+        border-color: Theme.line;
+        VerticalLayout {
+            padding: 1.3rem;
+            padding-left: 1.6rem;
+            padding-right: 1.6rem;
+            spacing: 0.3rem;
+            Text {
+                text: root.item.label;
+                color: Theme.fg;
+                font-size: 1.25rem;
+                font-weight: 700;
+            }
+            Text {
+                text: root.item.value;
+                color: Theme.muted;
+                font-size: 1.2rem;
+                wrap: word-wrap;
+            }
+        }
+    }
+    if root.item.kind == "note": Text {
+        text: root.item.value;
+        color: Theme.muted;
+        font-size: 1.15rem;
+        wrap: word-wrap;
+    }
+    if root.item.kind == "kv": HorizontalLayout {
+        spacing: 1.6rem;
+        Text {
+            width: 14rem;
+            text: root.item.label;
+            color: Theme.muted;
+            font-size: 1.3rem;
+        }
+        Text {
+            text: root.item.value;
+            color: Theme.fg;
+            font-size: 1.3rem;
+            wrap: word-wrap;
+        }
+    }
+}
+

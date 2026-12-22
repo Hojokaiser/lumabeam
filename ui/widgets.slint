@@ -1,0 +1,45 @@
+import { Theme } from "theme.slint";
+
+// Rounded button; the remote's focus shows as an accent ring (MatterCast style).
+export component Pill inherits Rectangle {
+    in property <string> text;
+    in property <image> icon;
+    in property <bool> focused;
+    callback clicked();
+
+    height: 3.6rem;
+    border-radius: self.height / 2;
+    background: touch.pressed ? Theme.accent : Theme.button;
+    border-width: root.focused ? 0.28rem : 0px;
+    border-color: Theme.accent;
+
+    HorizontalLayout {
+        padding-left: 2.2rem;
+        padding-right: 2.2rem;
+        spacing: 0.8rem;
+        alignment: center;
+        if root.icon.width > 0: VerticalLayout {
+            alignment: center;
+            Image {
+                source: root.icon;
+                width: 1.5rem;
+                height: 1.5rem;
+                colorize: touch.pressed ? Theme.bg : Theme.fg;
+            }
+        }
+        Text {
+            text: root.text;
+            color: touch.pressed ? Theme.bg : Theme.fg;
+            font-size: 1.25rem;
+            font-weight: 600;
+            vertical-alignment: center;
+        }
+    }
+
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => {
+            root.clicked();
+        }
+    }
+}

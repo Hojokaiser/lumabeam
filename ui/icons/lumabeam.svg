@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <!-- LumaBeam: moonlight shining on a screen, in LumaCast's palette. -->
+  <defs>
+    <linearGradient id="beam" gradientUnits="userSpaceOnUse" x1="42" y1="38" x2="74" y2="98">
+      <stop offset="0" stop-color="#FFF3C4" stop-opacity="0.85"/>
+      <stop offset="1" stop-color="#8CC8FF" stop-opacity="0.3"/>
+    </linearGradient>
+    <linearGradient id="lit" gradientUnits="userSpaceOnUse" x1="40" y1="62" x2="96" y2="102">
+      <stop offset="0" stop-color="#D9EEFF"/>
+      <stop offset="1" stop-color="#2F7FCC"/>
+    </linearGradient>
+  </defs>
+  <rect x="8" y="8" width="112" height="112" rx="26" fill="#0E1116"/>
+  <rect x="8.75" y="8.75" width="110.5" height="110.5" rx="25.25" fill="none" stroke="#263243" stroke-width="1.5"/>
+  <rect x="31" y="61" width="72" height="42" rx="6" fill="url(#lit)" stroke="#F2F4F8" stroke-width="6"/>
+  <path d="M43 17L103 62H31L30 44Z" fill="url(#beam)"/>
+  <path d="M54 112h26" stroke="#F2F4F8" stroke-width="6" stroke-linecap="round"/>
+  <path d="M43 17A17 17 0 1 0 58 42A19 19 0 0 1 43 17Z" fill="#FFE9A3"/>
+  <circle cx="84" cy="28" r="2.5" fill="#F2F4F8"/>
+  <circle cx="100" cy="42" r="1.8" fill="#F2F4F8" fill-opacity="0.8"/>
+</svg>
