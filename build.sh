@@ -11,7 +11,7 @@ cd "$(dirname "$0")"
 here=$PWD
 [ "${1:-}" = --stamp ] && date +%Y.%m.%d.%H.%M > VERSION
 # The tests and the program are built at the same time; both must succeed.
-steps='cargo test --profile release-test --locked & t=$!; cargo build --release --locked && wait $t'
+steps='export RUSTC_WRAPPER=$PWD/tools/rustc-small.sh; cargo test --profile release-test --locked & t=$!; cargo build --release --locked && wait $t'
 if command -v cargo > /dev/null; then
     bash -c "$steps"
     out=${CARGO_TARGET_DIR:-target}/release/lumabeam
@@ -26,5 +26,7 @@ else
     out=$target/release/lumabeam
 fi
 mkdir -p dist
-cp "$out" dist/lumabeam
-echo "Built dist/lumabeam, version $(cat VERSION)"
+# Stored compressed; tools/launcher.sh in front unpacks it when it starts.
+{ cat tools/launcher.sh; xz --x86 --lzma2=preset=9e,dict=16MiB,lc=0,lp=0,pb=0 -c "$out"; } > dist/lumabeam
+chmod 755 dist/lumabeam
+echo "Built dist/lumabeam, version $(cat VERSION): $(stat -c %s "$out") bytes, stored in $(stat -c %s dist/lumabeam)"

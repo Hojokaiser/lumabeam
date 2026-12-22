@@ -1,6 +1,6 @@
 Inter (SIL Open Font License 1.1, see LICENSE-Inter.txt), cut down to the characters
-LumaCast needs to keep the app small: Latin, Greek, Cyrillic, punctuation and a few symbols.
-Other scripts fall back to the system's fonts. Made with fontTools:
+LumaBeam needs to keep the app small: Latin letters, punctuation and a few symbols.
+Other scripts (Greek, Cyrillic, Chinese, ...) use the system's fonts. Made with HarfBuzz:
 
-    pyftsubset Inter-<Weight>.otf --unicodes="U+0020-007E,U+00A0-024F,U+0370-03FF,U+0400-04FF,U+2010-2027,U+2030-203A,U+20AC,U+2122,U+2190-2195,U+00D7,U+25CF,U+2026" \
-        --layout-features='kern,liga,calt,ccmp,locl,mark,mkmk'
+    hb-subset Inter-<Weight>.otf --unicodes="20-7E,A0-24F,2010-2027,2030-203A,20AC,2122,2190-2195,D7,25CF" \
+        --layout-features='kern,liga,calt,ccmp,locl,mark,mkmk' --output-file=<out>.otf

@@ -17,6 +17,13 @@ versions of UxPlay are untested. No password is needed for LumaBeam itself.
 
 `./install.sh --remove` takes it off again.
 
+LumaBeam is in English. Device names in other scripts, such as Chinese, Japanese, Thai or Arabic, use the fonts of your
+system. If you see empty boxes instead of letters, install the fonts for your language; on Ubuntu and Debian for example
+`sudo apt install fonts-noto-cjk` for Chinese, Japanese and Korean, or `fonts-noto-core` for most others.
+
+The program is stored compressed (about 3 MB). It unpacks into memory each time it starts, which needs `xz`; nearly every
+Linux has it.
+
 ## Use it
 
 1. Open LumaBeam. If UxPlay is missing, press **Install UxPlay** (Ubuntu and Debian; the system asks for your password).

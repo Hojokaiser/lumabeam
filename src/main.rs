@@ -253,7 +253,23 @@ fn wire(window: &AppWindow, controller: &Rc<Controller>) {
     }));
 }
 
+/// The installed file is compressed and unpacks itself into memory (tools/launcher.sh).
+/// Once running, the unpacked copy isn't needed any more.
+fn remove_unpacked_copy() {
+    if std::env::var_os("LUMABEAM_UNPACKED").is_none() {
+        return;
+    }
+    std::env::remove_var("LUMABEAM_UNPACKED");
+    if let Ok(exe) = std::env::current_exe() {
+        let _ = std::fs::remove_file(&exe);
+        if let Some(dir) = exe.parent() {
+            let _ = std::fs::remove_dir(dir); // only works when empty
+        }
+    }
+}
+
 fn main() -> Result<()> {
+    remove_unpacked_copy();
     if std::env::args().any(|a| a == "--version") {
         println!("LumaBeam {}", VERSION.trim());
         return Ok(());
