@@ -1,9 +1,11 @@
 # LumaBeam
 
-**Beam your iPhone, iPad or Mac onto your Linux PC's screen.** The sister app of LumaCast, with the same window.
+**Beam your iPhone, iPad or Mac onto your Linux PC's screen.** The sister app of [LumaCast](https://github.com/Hojokaiser/lumacast), with the same window. LumaCast receives from Android phones and Windows PCs (Miracast); LumaBeam receives from Apple devices.
 
 LumaBeam is compatible with AirPlay. The receiving is done by [UxPlay](https://github.com/FDH2/UxPlay), a
 separate free program that LumaBeam starts, sets up and follows, so no terminal is needed.
+
+Android phone or Windows PC? That's what [LumaCast](https://github.com/Hojokaiser/lumacast) is for. Each app has a line that opens the other.
 
 ![LumaBeam's window: the name to choose on your iPhone or Mac, and how to connect](docs/lumabeam.png)
 

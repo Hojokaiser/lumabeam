@@ -855,6 +855,43 @@ component TermsBox inherits Rectangle {
     }
 }
 
+// "iPhone or Mac?  Open LumaBeam": one quiet line that leads to the sister app.
+component SisterLink inherits Rectangle {
+    in property <string> question;
+    in property <string> action;
+    in property <bool> focused;
+    callback clicked();
+    width: line.preferred-width;
+    height: 2.8rem;
+    border-radius: self.height / 2;
+    border-width: root.focused ? 0.2rem : 0;
+    border-color: Theme.accent;
+    line := HorizontalLayout {
+        padding-left: 1.2rem;
+        padding-right: 1.2rem;
+        spacing: 0.7rem;
+        Text {
+            text: root.question;
+            color: Theme.muted;
+            font-size: 1.3rem;
+            vertical-alignment: center;
+        }
+        Text {
+            text: root.action + " ›";
+            color: touch.has-hover ? Theme.accent.brighter(25%) : Theme.accent;
+            font-size: 1.3rem;
+            font-weight: 600;
+            vertical-alignment: center;
+        }
+    }
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => {
+            root.clicked();
+        }
+    }
+}
+
 export component OnePage inherits Rectangle {
     in property <string> name;
     in property <string> status;
@@ -891,6 +928,7 @@ export component OnePage inherits Rectangle {
     callback close-panel();
     callback toggle-hardware();
     callback show-about(bool);
+    callback open-sister();
     callback fullscreen();
     callback row-clicked(int);
     callback option-clicked(int, int);
@@ -991,6 +1029,18 @@ export component OnePage inherits Rectangle {
                     focused: root.remote-focus == 3 && !root.panel-open;
                     clicked => {
                         root.fix();
+                    }
+                }
+            }
+            HorizontalLayout {
+                alignment: center;
+                padding-top: 0.6rem;
+                SisterLink {
+                    question: "Android or Windows?";
+                    action: "Open LumaCast";
+                    focused: root.remote-focus == 4 && !root.panel-open;
+                    clicked => {
+                        root.open-sister();
                     }
                 }
             }

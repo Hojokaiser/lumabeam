@@ -25,6 +25,8 @@ pub enum Focus {
     Name = 1,
     Panel = 2,
     Fix = 3,
+    /// The line that opens LumaCast.
+    Sister,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -47,6 +49,8 @@ pub enum Effect {
     Check,
     FocusMain,
     SetFullscreen(bool),
+    /// Open LumaCast.
+    OpenSister,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -583,10 +587,12 @@ impl UiState {
     fn page_key(&mut self, key: Key) -> Vec<Effect> {
         let fix = !self.fix_text().is_empty();
         match (key, self.focus) {
-            (Key::Up, Focus::Fix) => self.focus = Focus::Name,
+            (Key::Up, Focus::Sister) if fix => self.focus = Focus::Fix,
+            (Key::Up, Focus::Fix | Focus::Sister) => self.focus = Focus::Name,
             (Key::Up, _) => self.focus = if self.focus == Focus::Name { Focus::Bar } else { Focus::Name },
             (Key::Down, Focus::Bar) => self.focus = Focus::Name,
             (Key::Down, Focus::Name) if fix => self.focus = Focus::Fix,
+            (Key::Down, Focus::Name | Focus::Fix) => self.focus = Focus::Sister,
             (Key::Right, Focus::Panel) => return self.open_settings(),
             (Key::Right, _) => self.focus = Focus::Panel,
             (Key::Left, Focus::Panel) => self.focus = Focus::Name,
@@ -594,6 +600,7 @@ impl UiState {
             (Key::Enter, Focus::Name) => return self.rename(),
             (Key::Enter, Focus::Panel) => return self.open_settings(),
             (Key::Enter, Focus::Fix) => return self.fix(),
+            (Key::Enter, Focus::Sister) => return vec![Effect::OpenSister],
             (Key::Back, _) if self.cfg.window_fullscreen => {
                 self.cfg.window_fullscreen = false;
                 return vec![Effect::Save, Effect::SetFullscreen(false)];
@@ -712,5 +719,25 @@ mod tests {
         assert_eq!(seen.len(), s.rows().iter().filter(|r| r.id != RowId::None).count());
         s.key(Key::Right); // text size, the last row
         assert_eq!(s.cfg.text_size, TextSize::Large);
+    }
+
+    #[test]
+    fn the_keyboard_reaches_the_line_that_opens_lumacast() {
+        let mut s = UiState::new(Config::default());
+        s.receiver = Receiver::Ready;
+        s.focus = Focus::Name;
+        assert!(s.key(Key::Down).is_empty());
+        assert_eq!(s.focus, Focus::Sister);
+        assert_eq!(s.key(Key::Enter), vec![Effect::OpenSister]);
+        s.key(Key::Up);
+        assert_eq!(s.focus, Focus::Name);
+        // With a button for a problem in between.
+        s.receiver = Receiver::Failed("x".into());
+        s.key(Key::Down);
+        assert_eq!(s.focus, Focus::Fix);
+        s.key(Key::Down);
+        assert_eq!(s.focus, Focus::Sister);
+        s.key(Key::Up);
+        assert_eq!(s.focus, Focus::Fix);
     }
 }
