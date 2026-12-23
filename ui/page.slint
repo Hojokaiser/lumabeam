@@ -844,7 +844,7 @@ component TermsBox inherits Rectangle {
                     }
                 }
                 Pill {
-                    text: "I agree, download and install";
+                    text: "I have read this and agree";
                     focused: root.agree-focused;
                     clicked => {
                         root.answer(true);
@@ -919,7 +919,7 @@ export component OnePage inherits Rectangle {
                 }
             }
             Text {
-                text: "Beam your iPhone or Mac onto the screen";
+                text: "Beam your iPhone, iPad or Mac onto the screen";
                 color: Theme.fg;
                 font-size: 2rem;
                 font-weight: 800;

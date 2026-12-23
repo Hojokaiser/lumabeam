@@ -6,9 +6,12 @@
 
 use std::collections::HashSet;
 use std::io::{BufRead, BufReader, Read};
+#[cfg(unix)]
 use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
-use std::process::{Child, Command, Stdio};
+#[cfg(unix)]
+use std::process::Command;
+use std::process::{Child, Stdio};
 use std::sync::mpsc::{channel, Sender};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -99,7 +102,7 @@ impl Parser {
     }
 }
 
-/// The program: `$LUMABEAM_UXPLAY`, or `uxplay` on the PATH.
+/// The program: `$LUMABEAM_UXPLAY`, or `uxplay` on the PATH (Windows: the downloaded one).
 pub fn find() -> Option<PathBuf> {
     if let Some(path) = std::env::var_os("LUMABEAM_UXPLAY") {
         return Some(PathBuf::from(path)).filter(|p| p.is_file());
@@ -107,8 +110,12 @@ pub fn find() -> Option<PathBuf> {
     on_path("uxplay")
 }
 
+#[cfg(windows)]
+pub use crate::windows::{command as host, uxplay as on_path};
+
 /// A program of the PC itself. Inside the Flatpak it runs outside the sandbox, where the
 /// distribution's UxPlay is, and ends with this app.
+#[cfg(unix)]
 pub fn host(program: impl AsRef<std::ffi::OsStr>) -> Command {
     if std::env::var_os("FLATPAK_ID").is_none() {
         return Command::new(program);
@@ -119,6 +126,7 @@ pub fn host(program: impl AsRef<std::ffi::OsStr>) -> Command {
 }
 
 /// Where the PC has a program.
+#[cfg(unix)]
 pub fn on_path(program: &str) -> Option<PathBuf> {
     if std::env::var_os("FLATPAK_ID").is_some() {
         let out = host("sh").args(["-c", "command -v \"$1\"", "sh", program]).stdin(Stdio::null()).output().ok()?;
@@ -144,13 +152,32 @@ pub fn knows(program: &Path, option: &str) -> bool {
     })
 }
 
+/// Writes LumaBeam's options file for UxPlay, so nothing but LumaBeam decides its options.
+/// On Windows it holds the name: UxPlay refuses letters like "ü" on the command line there.
+pub fn write_options(cfg: &Config, dir: &Path) -> std::io::Result<()> {
+    let mut text = "# Written by LumaBeam, which passes UxPlay's options itself.\n".to_owned();
+    if cfg!(windows) {
+        text += &name_option(&cfg.name);
+    }
+    std::fs::write(dir.join("uxplayrc"), text)
+}
+
+/// The name as a line of the options file, where `"` and `\` have a meaning of their own.
+fn name_option(name: &str) -> String {
+    format!("n \"{}\"\n", name.replace('"', "'").replace('\\', "/"))
+}
+
 /// UxPlay's options for these settings. `dir` holds LumaBeam's own files.
 pub fn arguments(cfg: &Config, pin: Option<&str>, dir: &Path, knows_rc: bool) -> Vec<String> {
-    let file = |name: &str| dir.join(name).to_string_lossy().into_owned();
+    // Windows: UxPlay starts in that folder, so a user name with "ü" isn't in the options.
+    let file = |name: &str| if cfg!(windows) { name.to_owned() } else { dir.join(name).to_string_lossy().into_owned() };
     // -rc: LumaBeam's (empty) options file, so a ~/.uxplayrc can't change what the window shows.
     let mut args: Vec<String> = if knows_rc { vec!["-rc".into(), file("uxplayrc")] } else { vec![] };
     let mut add = |items: &[&str]| args.extend(items.iter().map(|s| s.to_string()));
-    add(&["-n", &cfg.name, "-nh", "-key", &file("key.pem")]);
+    if !cfg!(windows) {
+        add(&["-n", &cfg.name]);
+    }
+    add(&["-nh", "-key", &file("key.pem")]);
     let size = match cfg.resolution {
         Resolution::Hd => "1280x720",
         Resolution::FullHd => "1920x1080",
@@ -176,9 +203,10 @@ pub fn arguments(cfg: &Config, pin: Option<&str>, dir: &Path, knows_rc: bool) ->
     if cfg.software_decoding {
         add(&["-avdec"]);
     }
+    let (standard, other) = if cfg!(windows) { ("d3d11videosink", "d3d12videosink") } else { ("xvimagesink", "glimagesink") };
     match cfg.output {
-        Output::Standard => add(&["-vs", "xvimagesink"]),
-        Output::OpenGl => add(&["-vs", "glimagesink"]),
+        Output::Standard => add(&["-vs", standard]),
+        Output::OpenGl => add(&["-vs", other]),
         Output::Automatic => {}
     }
     if cfg.picture_fullscreen {
@@ -190,6 +218,9 @@ pub fn arguments(cfg: &Config, pin: Option<&str>, dir: &Path, knows_rc: bool) ->
 /// Four digits, never starting with 0.
 pub fn new_pin() -> String {
     let mut bytes = [0u8; 4];
+    #[cfg(windows)]
+    crate::windows::random(&mut bytes);
+    #[cfg(unix)]
     std::fs::File::open("/dev/urandom").and_then(|mut f| f.read_exact(&mut bytes)).expect("/dev/urandom");
     (1000 + u32::from_ne_bytes(bytes) % 9000).to_string()
 }
@@ -197,12 +228,15 @@ pub fn new_pin() -> String {
 /// A running UxPlay; dropping it ends it.
 pub struct Running {
     child: Child,
+    #[cfg(windows)]
+    _job: Option<crate::windows::Job>,
 }
 
 impl Running {
     /// Call from a thread that lives as long as the app: UxPlay ends with that thread.
-    pub fn start(program: &Path, args: &[String], events: Arc<dyn Fn(Event) + Send + Sync>) -> Result<Running> {
+    pub fn start(program: &Path, args: &[String], dir: &Path, events: Arc<dyn Fn(Event) + Send + Sync>) -> Result<Running> {
         // Written to a pipe, UxPlay's lines would arrive in blocks; stdbuf makes them come singly.
+        // On Windows (where there is no stdbuf) UxPlay sees to that itself.
         let mut cmd = match on_path("stdbuf") {
             Some(stdbuf) => {
                 let mut cmd = host(stdbuf);
@@ -212,8 +246,13 @@ impl Running {
             None => host(program),
         };
         cmd.args(args).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped());
+        if cfg!(windows) {
+            cmd.current_dir(dir);
+        }
+        #[cfg(unix)]
         let parent = std::process::id();
         // SAFETY: only async-signal-safe calls between fork and exec.
+        #[cfg(unix)]
         unsafe {
             cmd.pre_exec(move || {
                 // If LumaBeam crashes, UxPlay ends too.
@@ -228,6 +267,8 @@ impl Running {
         }
         let started = Instant::now();
         let mut child = cmd.spawn().with_context(|| format!("can't start {}", program.display()))?;
+        #[cfg(windows)]
+        let _job = crate::windows::Job::with(&child);
         let (lines, received) = channel();
         read_lines(child.stdout.take().expect("piped"), lines.clone());
         read_lines(child.stderr.take().expect("piped"), lines);
@@ -242,7 +283,11 @@ impl Running {
             }
             events(Event::Exited(parser.last_error, started.elapsed()));
         });
-        Ok(Running { child })
+        Ok(Running {
+            child,
+            #[cfg(windows)]
+            _job,
+        })
     }
 }
 
@@ -261,14 +306,18 @@ impl Drop for Running {
         if matches!(self.child.try_wait(), Ok(Some(_))) {
             return;
         }
-        // SAFETY: the child hasn't been waited for, so the id is still its own.
-        unsafe { libc::kill(self.child.id() as i32, libc::SIGTERM) };
-        // It signs off from the network; give it two seconds.
-        for _ in 0..40 {
-            if matches!(self.child.try_wait(), Ok(Some(_))) {
-                return;
+        // On Windows, Bonjour signs it off from the network once it is gone.
+        #[cfg(unix)]
+        {
+            // SAFETY: the child hasn't been waited for, so the id is still its own.
+            unsafe { libc::kill(self.child.id() as i32, libc::SIGTERM) };
+            // It signs off from the network; give it two seconds.
+            for _ in 0..40 {
+                if matches!(self.child.try_wait(), Ok(Some(_))) {
+                    return;
+                }
+                std::thread::sleep(Duration::from_millis(50));
             }
-            std::thread::sleep(Duration::from_millis(50));
         }
         let _ = self.child.kill();
         let _ = self.child.wait();
@@ -289,7 +338,7 @@ mod tests {
         let log = "Initialized server socket(s)\n\
             Accepted IPv4 client on socket 21, port 7000\n\
             Accepted IPv4 client on socket 22, port 7000\n\
-            connection request from Horst's iPhone (2) (iPhone15,2) with deviceID = AA:BB:CC:DD:EE:FF\n\
+            connection request from Sam's iPhone (2) (iPhone15,2) with deviceID = AA:BB:CC:DD:EE:FF\n\
             raop_rtp_mirror starting mirroring\n\
             start audio connection, format AAC_ELD\n\
             raop_rtp_mirror->running is no longer true\n\
@@ -300,7 +349,7 @@ mod tests {
             events(log),
             [
                 Event::Ready,
-                Event::Connecting("Horst's iPhone (2)".into()),
+                Event::Connecting("Sam's iPhone (2)".into()),
                 Event::Picture,
                 Event::Sound,
                 Event::PictureEnded,
@@ -323,6 +372,13 @@ mod tests {
     }
 
     #[test]
+    fn names_fit_the_options_file() {
+        assert_eq!(name_option("Büro 2"), "n \"Büro 2\"\n");
+        assert_eq!(name_option("a\" -vs 0 \\"), "n \"a' -vs 0 /\"\n");
+    }
+
+    #[test]
+    #[cfg(unix)]
     fn options_match_the_settings() {
         let cfg = Config { name: "Den".into(), sound: false, ..Config::default() };
         let args = arguments(&cfg, Some("4321"), Path::new("/x"), true).join(" ");

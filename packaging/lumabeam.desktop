@@ -2,7 +2,7 @@
 Type=Application
 Name=LumaBeam
 GenericName=Screen Mirroring Receiver
-Comment=Beam your iPhone or Mac onto the screen
+Comment=Beam your iPhone, iPad or Mac onto the screen
 Exec=lumabeam
 Icon=lumabeam
 Terminal=false

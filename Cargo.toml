@@ -1,6 +1,6 @@
 [package]
 name = "lumabeam"
-description = "LumaBeam: shows an iPhone, iPad or Mac screen on a Linux PC (a window for UxPlay)"
+description = "LumaBeam: shows an iPhone, iPad or Mac screen on a Linux or Windows PC (a window for UxPlay)"
 version = "0.1.0"
 edition = "2021"
 rust-version = "1.82"
@@ -9,15 +9,29 @@ license = "GPL-3.0-or-later"
 [dependencies]
 anyhow = "1"
 gethostname = "0.5"
-libc = "0.2"
 png = { version = "0.17", optional = true }
 serde = { version = "1", features = ["derive"] }
 # Only what the window needs: no second renderer and no tray icon.
 slint = { version = "1.19", default-features = false, features = ["std", "compat-1-2", "backend-winit", "renderer-femtovg", "accessibility"] }
 toml = "0.8"
 
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = [
+    "Win32_Foundation",
+    "Win32_NetworkManagement_IpHelper",
+    "Win32_NetworkManagement_Ndis",
+    "Win32_Security",
+    "Win32_Security_Cryptography",
+    "Win32_System_JobObjects",
+    "Win32_System_Threading",
+] }
+
 [build-dependencies]
 slint-build = "1.19"
+winresource = "0.1"
 
 [features]
 # Developer tool: LUMABEAM_SCREENSHOTS=<dir> saves a PNG of every screen and quits.

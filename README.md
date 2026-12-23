@@ -30,9 +30,9 @@ Linux distribution, and ask for your password.
 | OpenSSL | Used by UxPlay | Apache 2.0 |
 
 UxPlay contains code for Apple's FairPlay that was made by reverse engineering, without Apple's approval, and in some
-countries H.264, H.265 and AAC are covered by patents. You decide whether to install and use these programs, and whether
-that is allowed where you live. They come without any warranty; the makers of LumaBeam don't supply them and take no
-responsibility for them or their use.
+countries and regions H.264, H.265 and AAC are covered by patents. Laws differ by country and region, so please check that
+you're allowed to use these programs where you live. They come without warranty; the makers of LumaBeam don't supply them
+and accept no liability for them.
 
 The automatic installation works on Debian, Ubuntu, Fedora and their relatives. Arch, openSUSE and read-only systems
 (Silverblue, Bazzite, ...) don't offer UxPlay that way; install it yourself there, and LumaBeam finds it.

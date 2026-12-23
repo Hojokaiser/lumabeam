@@ -6,6 +6,11 @@ use crate::config::{clean_name, Config, Output, Resolution, TextSize};
 use crate::system::Checks;
 use crate::uxplay::Event;
 
+/// Whether to show Windows' texts. For screenshots of them on Linux: LUMABEAM_AS_WINDOWS.
+fn on_windows() -> bool {
+    cfg!(windows) || cfg!(feature = "screenshots") && std::env::var_os("LUMABEAM_AS_WINDOWS").is_some()
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Screen {
     Ready = 0,
@@ -255,6 +260,7 @@ impl UiState {
     pub fn error(&self) -> String {
         match &self.receiver {
             Receiver::Failed(why) => why.clone(),
+            Receiver::Missing if !self.can_install() && on_windows() => "LumaBeam can't install UxPlay on this PC. It needs 64-bit Windows 10 (2018) or newer.".into(),
             Receiver::Missing if !self.can_install() => "Your Linux distribution doesn't offer UxPlay for automatic installation. Install UxPlay yourself (github.com/FDH2/UxPlay), then press Try again.".into(),
             _ => String::new(),
         }
@@ -311,19 +317,44 @@ impl UiState {
         vec![Effect::Install]
     }
 
+    /// Shown once, before the first installation.
     pub fn terms(&self) -> Vec<Row> {
-        vec![
-            Row::note("LumaBeam is only the window. To receive a picture it needs other people's programs, which are not part of LumaBeam. If you agree, your system downloads and installs them now from your Linux distribution, and asks for your password."),
-            Row::kv("UxPlay", "Does the receiving. License: GPL 3 or later; parts are LGPL 2.1 or later and MIT. It contains code for Apple's FairPlay that was made by reverse engineering, without Apple's approval."),
-            Row::kv("GStreamer", "Shows the picture and plays the sound. License: LGPL 2 or later; some plugins GPL 2 or later, MIT or MPL 1.1."),
-            Row::kv("FFmpeg", "Decodes H.264 and H.265 video and AAC sound. License: LGPL 2.1 or later; most distributions build it as GPL 2 or later. In some countries these formats are covered by patents."),
-            Row::kv("Libraries", "libplist: LGPL 2.1 or later. Avahi: LGPL 2 or later. OpenSSL: Apache 2.0. Your system may add others that these need; every package comes with its own license text."),
-            Row::kv("Your choice", "You decide whether to install and use them, and whether that is allowed where you live. They come without any warranty. The makers of LumaBeam don't supply them and take no responsibility for them or their use."),
-        ]
+        let intro = if on_windows() {
+            "LumaBeam is only the window. These programs do the rest. They are not part of LumaBeam; if you agree, it downloads them (about 80 MB)."
+        } else {
+            "LumaBeam is only the window. These programs do the rest. They are not part of LumaBeam; if you agree, your system installs them and asks for your password."
+        };
+        let mut rows = vec![Row::note(intro)];
+        rows.extend(self.legal_rows());
+        rows
+    }
+
+    /// The other programs, their licenses and what to know about them; also under Info.
+    fn legal_rows(&self) -> Vec<Row> {
+        let mut rows = if on_windows() {
+            vec![
+                Row::kv("UxPlay", "Receives. GPL 3 or later; parts LGPL 2.1 or later, MIT. Windows build by a third party: github.com/mbologna/uxplay-windows"),
+                Row::kv("GStreamer", "Plays. LGPL 2 or later; some plugins GPL 2 or later, MIT, MPL 1.1."),
+                Row::kv("FFmpeg", "Decodes. GPL 3 or later."),
+                Row::kv("Libraries", "libplist: LGPL 2.1 or later. OpenSSL: Apache 2.0. Others under their own licenses."),
+                Row::kv("Bonjour", "Finds this PC. By Apple, not open source; agreeing accepts Apple's license: apple.com/legal/sla"),
+            ]
+        } else {
+            vec![
+                Row::kv("UxPlay", "Receives. GPL 3 or later; parts LGPL 2.1 or later, MIT."),
+                Row::kv("GStreamer", "Plays. LGPL 2 or later; some plugins GPL 2 or later, MIT, MPL 1.1."),
+                Row::kv("FFmpeg", "Decodes. LGPL 2.1 or later; mostly built as GPL 2 or later."),
+                Row::kv("Libraries", "libplist: LGPL 2.1 or later. Avahi: LGPL 2 or later. OpenSSL: Apache 2.0. Others under their own licenses."),
+            ]
+        };
+        rows.push(Row::kv("Good to know", "UxPlay's FairPlay code was reverse engineered, without Apple's approval. In 2004 Apple had a different program, PlayFair, taken offline; that was about iTunes music. Video and sound formats may be patented in your country or region."));
+        rows.push(Row::kv("Your responsibility", "Laws differ by country and region. Please check that you're allowed to use these programs where you live. They come without warranty, and the makers of LumaBeam accept no liability for them."));
+        rows
     }
 
     pub fn beam_detail(&self) -> &'static str {
         match (self.picture, self.sound) {
+            (true, _) if on_windows() => "The picture is in its own window. Alt + Enter there switches full screen on or off.",
             (true, _) => "The picture is in its own window. F11 there switches full screen on or off.",
             (false, true) => "Playing sound.",
             (false, false) => "Waiting for the picture…",
@@ -367,7 +398,12 @@ impl UiState {
             ),
             Row::kv(
                 "Can be found",
-                if c.avahi { "Avahi is running and announces this PC" } else { "Avahi isn't running: start avahi-daemon" },
+                match (on_windows(), c.avahi) {
+                    (true, true) => "Bonjour is installed and announces this PC",
+                    (true, false) => "Bonjour isn't installed",
+                    (false, true) => "Avahi is running and announces this PC",
+                    (false, false) => "Avahi isn't running: start avahi-daemon",
+                },
             ),
             Row::kv("Video", decoder(c.video, "H.264 video")),
             Row::kv("Sound", decoder(c.sound, "AAC sound")),
@@ -375,13 +411,14 @@ impl UiState {
     }
 
     pub fn about_rows(&self) -> Vec<Row> {
-        vec![
+        let mut rows = vec![
             Row::kv("What it is", "Shows the screen of an iPhone, iPad or Mac on this PC. The sister app of LumaCast."),
-            Row::kv("Receiving", "UxPlay (github.com/FDH2/UxPlay, GPLv3), a separate program that LumaBeam starts."),
             Row::kv("Made with", "Slint, and the Inter font (SIL Open Font License)."),
             Row::kv("License", "GNU GPL version 3 or later. No warranty."),
             Row::kv("Trademarks", "Compatible with AirPlay. AirPlay, iPhone, iPad and Mac are trademarks of Apple Inc. LumaBeam is not affiliated with or endorsed by Apple."),
-        ]
+        ];
+        rows.extend(self.legal_rows());
+        rows
     }
 
     // ------------------------------------------------------------ settings
@@ -399,11 +436,11 @@ impl UiState {
                 ..Row::choice(RowId::Resolution, "Resolution", &["720p", "1080p", "4K"], c.resolution as usize)
             },
             Row::choice(RowId::Fps, "Frame rate", &["30 fps", "60 fps"], (c.fps > 30) as usize),
-            Row::toggle(RowId::PictureFullscreen, "Start in full screen", c.picture_fullscreen, "F11 in the picture switches it"),
+            Row::toggle(RowId::PictureFullscreen, "Start in full screen", c.picture_fullscreen, if on_windows() { "Alt + Enter in the picture switches it" } else { "F11 in the picture switches it" }),
             Row::toggle(RowId::InStep, "Sound in step", c.in_step, "Off: less delay, sound may drift"),
             Row {
                 hint: "Try another if no picture appears".into(),
-                ..Row::choice(RowId::Output, "Picture window", &["Standard", "OpenGL", "Automatic"], c.output as usize)
+                ..Row::choice(RowId::Output, "Picture window", if on_windows() { &["Direct3D 11", "Direct3D 12", "Automatic"] } else { &["Standard", "OpenGL", "Automatic"] }, c.output as usize)
             },
             Row::toggle(RowId::Software, "Software decoding", c.software_decoding, "If the picture is broken or green"),
             Row::heading("NETWORK"),

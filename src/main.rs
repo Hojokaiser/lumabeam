@@ -1,11 +1,14 @@
 //! LumaBeam: shows an iPhone, iPad or Mac screen on this PC.
 //!
 //! LumaCast's window on top of UxPlay, which does the receiving as a separate program.
+#![cfg_attr(windows, windows_subsystem = "windows")]
 
 mod config;
 mod state;
 mod system;
 mod uxplay;
+#[cfg(windows)]
+mod windows;
 
 use std::cell::{Cell, RefCell};
 use std::path::PathBuf;
@@ -104,12 +107,15 @@ impl Controller {
         self.run.set(run);
         self.running.borrow_mut().take();
         let mut s = self.state.borrow_mut();
-        let Some(program) = uxplay::find() else {
+        let Some(program) = uxplay::find().filter(|_| system::installed()) else {
             s.missing();
             return;
         };
         s.pin = s.cfg.pin.then(uxplay::new_pin);
         s.receiver = Receiver::Starting;
+        if let Err(e) = uxplay::write_options(&s.cfg, &self.dir) {
+            eprintln!("couldn't write UxPlay's options file: {e}");
+        }
         let args = uxplay::arguments(&s.cfg, s.pin.as_deref(), &self.dir, s.checks.as_ref().is_none_or(|c| c.knows_rc));
         let events = Arc::new(move |event: Event| {
             on_ui(move |c| {
@@ -119,7 +125,7 @@ impl Controller {
             })
         });
         // On this (the main) thread: UxPlay ends with the thread that started it.
-        match Running::start(&program, &args, events) {
+        match Running::start(&program, &args, &self.dir, events) {
             Ok(running) => *self.running.borrow_mut() = Some(running),
             Err(e) => s.receiver = Receiver::Failed(format!("{e:#}")),
         }
@@ -280,13 +286,12 @@ fn main() -> Result<()> {
         return Ok(());
     }
     let dir = config::dir()?;
-    // UxPlay's options come from LumaBeam alone.
-    std::fs::write(dir.join("uxplayrc"), "# Empty on purpose: LumaBeam passes UxPlay's options itself.\n")?;
     let cfg = Config::load(&dir.join("lumabeam.toml"));
     let fullscreen = cfg.window_fullscreen;
 
     let window = AppWindow::new()?;
     // Ties the window to lumabeam.desktop (name and icon); needs the window system, so after it.
+    #[cfg(unix)]
     slint::set_xdg_app_id(std::env::var("FLATPAK_ID").unwrap_or_else(|_| "lumabeam".into()))?;
     window.set_corner_text(VERSION.trim().into());
     let controller = Rc::new(Controller {

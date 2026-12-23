@@ -1,4 +1,4 @@
-//! Settings, kept in `~/.config/lumabeam/lumabeam.toml`.
+//! Settings, kept in `~/.config/lumabeam/lumabeam.toml` (Windows: `%LOCALAPPDATA%\LumaBeam`).
 
 use std::path::{Path, PathBuf};
 
@@ -20,8 +20,9 @@ pub enum Resolution {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Output {
-    /// X11 video; full screen and F11 work with it.
+    /// X11 video, on Windows Direct3D 11; switching to full screen works with it.
     Standard,
+    /// OpenGL, on Windows Direct3D 12.
     OpenGl,
     /// GStreamer chooses.
     Automatic,
@@ -103,15 +104,25 @@ impl Config {
     }
 }
 
-/// `$XDG_CONFIG_HOME/lumabeam`, created if needed.
+/// LumaBeam's own folder, created if needed.
 pub fn dir() -> Result<PathBuf> {
+    let dir = place()?;
+    std::fs::create_dir_all(&dir).with_context(|| dir.display().to_string())?;
+    Ok(dir)
+}
+
+#[cfg(windows)]
+fn place() -> Result<PathBuf> {
+    Ok(PathBuf::from(std::env::var_os("LOCALAPPDATA").context("LOCALAPPDATA is not set")?).join("LumaBeam"))
+}
+
+#[cfg(unix)]
+fn place() -> Result<PathBuf> {
     let base = match std::env::var_os("XDG_CONFIG_HOME") {
         Some(d) => PathBuf::from(d),
         None => PathBuf::from(std::env::var_os("HOME").context("HOME is not set")?).join(".config"),
     };
-    let dir = base.join("lumabeam");
-    std::fs::create_dir_all(&dir).with_context(|| dir.display().to_string())?;
-    Ok(dir)
+    Ok(base.join("lumabeam"))
 }
 
 /// A name that can be announced: no control characters, no leading "-" (UxPlay would take it for

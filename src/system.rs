@@ -1,6 +1,7 @@
-//! What receiving needs from this PC: UxPlay, the network, Avahi and a decoder.
+//! What receiving needs from this PC: UxPlay, the network, Avahi (Windows: Bonjour) and a decoder.
 
 use std::net::{Ipv4Addr, UdpSocket};
+#[cfg(unix)]
 use std::path::Path;
 use std::process::Stdio;
 
@@ -10,6 +11,7 @@ use crate::uxplay;
 pub struct Checks {
     /// UxPlay's version; "" if it is there but doesn't say.
     pub uxplay: Option<String>,
+    /// Avahi runs, or on Windows: Bonjour is there.
     pub avahi: bool,
     /// `None`: can't tell (GStreamer's tools aren't installed).
     pub video: Option<bool>,
@@ -27,12 +29,33 @@ pub fn check() -> Checks {
     Checks {
         knows_rc: program.as_ref().is_some_and(|p| uxplay::knows(p, "-rc")),
         uxplay: program.map(|p| uxplay::version(&p).unwrap_or_default()),
-        avahi: uxplay::host("test").args(["-S", "/run/avahi-daemon/socket"]).status().is_ok_and(|s| s.success()),
+        avahi: can_be_found(),
         video: has_element("avdec_h264"),
         sound: has_element("avdec_aac"),
         link: link(),
-        can_install: installer().is_some() && uxplay::on_path("pkexec").is_some(),
+        can_install: can_install(),
     }
+}
+
+#[cfg(windows)]
+use crate::windows::{can_install, has_bonjour as can_be_found};
+/// Installs what is missing; only called after a yes.
+#[cfg(windows)]
+pub use crate::windows::install as install_uxplay;
+
+#[cfg(unix)]
+fn can_be_found() -> bool {
+    uxplay::host("test").args(["-S", "/run/avahi-daemon/socket"]).status().is_ok_and(|s| s.success())
+}
+
+#[cfg(unix)]
+fn can_install() -> bool {
+    installer().is_some() && uxplay::on_path("pkexec").is_some()
+}
+
+/// Whether everything is there that the Install button would bring.
+pub fn installed() -> bool {
+    uxplay::find().is_some() && (cfg!(unix) || can_be_found())
 }
 
 fn has_element(name: &str) -> Option<bool> {
@@ -43,9 +66,14 @@ fn has_element(name: &str) -> Option<bool> {
 
 /// The connection that carries the default route.
 fn link() -> Option<(String, Ipv4Addr)> {
-    let routes = std::fs::read_to_string("/proc/net/route").ok()?;
-    let interface = default_interface(&routes)?;
-    let kind = if Path::new("/sys/class/net").join(&interface).join("wireless").exists() { "Wi-Fi" } else { "LAN" };
+    #[cfg(windows)]
+    let kind = crate::windows::link_kind();
+    #[cfg(unix)]
+    let kind = {
+        let routes = std::fs::read_to_string("/proc/net/route").ok()?;
+        let interface = default_interface(&routes)?;
+        if Path::new("/sys/class/net").join(&interface).join("wireless").exists() { "Wi-Fi" } else { "LAN" }
+    };
     // Connecting a UDP socket sends nothing; it only picks the local address.
     let socket = UdpSocket::bind((Ipv4Addr::UNSPECIFIED, 0)).ok()?;
     socket.connect((Ipv4Addr::new(192, 0, 2, 1), 9)).ok()?;
@@ -56,6 +84,7 @@ fn link() -> Option<(String, Ipv4Addr)> {
 }
 
 /// The interface of the default route with the lowest metric.
+#[cfg(unix)]
 fn default_interface(routes: &str) -> Option<String> {
     routes
         .lines()
@@ -71,11 +100,13 @@ fn default_interface(routes: &str) -> Option<String> {
 
 /// The distribution's own installer, with the packages that have UxPlay and the decoders.
 /// Only distributions that offer UxPlay themselves (Arch and openSUSE don't).
+#[cfg(unix)]
 const INSTALLERS: [&[&str]; 2] = [
     &["apt-get", "install", "-y", "uxplay", "gstreamer1.0-libav", "gstreamer1.0-plugins-bad"],
     &["dnf", "install", "-y", "uxplay", "gstreamer1-plugin-libav", "gstreamer1-plugins-bad-free"],
 ];
 
+#[cfg(unix)]
 fn installer() -> Option<&'static [&'static str]> {
     // Read-only systems (Silverblue, Bazzite, ...) have dnf, but it can't install there.
     if uxplay::on_path("rpm-ostree").is_some() {
@@ -85,6 +116,7 @@ fn installer() -> Option<&'static [&'static str]> {
 }
 
 /// Installs UxPlay from the distribution; the system asks for the password.
+#[cfg(unix)]
 pub fn install_uxplay() -> Result<(), String> {
     let command = installer().ok_or("no installer found")?;
     let out = uxplay::host("pkexec")
@@ -102,7 +134,7 @@ pub fn install_uxplay() -> Result<(), String> {
     }
 }
 
-#[cfg(test)]
+#[cfg(all(test, unix))]
 mod tests {
     #[test]
     fn picks_the_preferred_default_route() {
