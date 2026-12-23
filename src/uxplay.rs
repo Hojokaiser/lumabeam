@@ -107,23 +107,48 @@ pub fn find() -> Option<PathBuf> {
     on_path("uxplay")
 }
 
+/// A program of the PC itself. Inside the Flatpak it runs outside the sandbox, where the
+/// distribution's UxPlay is, and ends with this app.
+pub fn host(program: impl AsRef<std::ffi::OsStr>) -> Command {
+    if std::env::var_os("FLATPAK_ID").is_none() {
+        return Command::new(program);
+    }
+    let mut cmd = Command::new("flatpak-spawn");
+    cmd.args(["--host", "--watch-bus"]).arg(program);
+    cmd
+}
+
+/// Where the PC has a program.
 pub fn on_path(program: &str) -> Option<PathBuf> {
+    if std::env::var_os("FLATPAK_ID").is_some() {
+        let out = host("sh").args(["-c", "command -v \"$1\"", "sh", program]).stdin(Stdio::null()).output().ok()?;
+        let path = String::from_utf8_lossy(&out.stdout).trim().to_owned();
+        return (out.status.success() && path.starts_with('/')).then(|| path.into());
+    }
     std::env::split_paths(&std::env::var_os("PATH")?).map(|dir| dir.join(program)).find(|p| p.is_file())
 }
 
 /// "1.73.2", from `uxplay -v`.
 pub fn version(program: &Path) -> Option<String> {
-    let out = Command::new(program).arg("-v").stdin(Stdio::null()).output().ok()?;
+    let out = host(program).arg("-v").stdin(Stdio::null()).output().ok()?;
     let text = String::from_utf8_lossy(&out.stdout).into_owned();
     let rest = &text[text.find("UxPlay version ")? + 15..];
     Some(rest.split([';', ' ', '\n']).next()?.to_owned())
 }
 
+/// Whether this UxPlay knows an option; older versions stop at one they don't know.
+pub fn knows(program: &Path, option: &str) -> bool {
+    host(program).arg("-h").stdin(Stdio::null()).output().is_ok_and(|out| {
+        let help = [out.stdout, out.stderr].concat();
+        String::from_utf8_lossy(&help).lines().any(|l| l.split_whitespace().next() == Some(option))
+    })
+}
+
 /// UxPlay's options for these settings. `dir` holds LumaBeam's own files.
-pub fn arguments(cfg: &Config, pin: Option<&str>, dir: &Path) -> Vec<String> {
+pub fn arguments(cfg: &Config, pin: Option<&str>, dir: &Path, knows_rc: bool) -> Vec<String> {
     let file = |name: &str| dir.join(name).to_string_lossy().into_owned();
     // -rc: LumaBeam's (empty) options file, so a ~/.uxplayrc can't change what the window shows.
-    let mut args: Vec<String> = vec!["-rc".into(), file("uxplayrc")];
+    let mut args: Vec<String> = if knows_rc { vec!["-rc".into(), file("uxplayrc")] } else { vec![] };
     let mut add = |items: &[&str]| args.extend(items.iter().map(|s| s.to_string()));
     add(&["-n", &cfg.name, "-nh", "-key", &file("key.pem")]);
     let size = match cfg.resolution {
@@ -180,11 +205,11 @@ impl Running {
         // Written to a pipe, UxPlay's lines would arrive in blocks; stdbuf makes them come singly.
         let mut cmd = match on_path("stdbuf") {
             Some(stdbuf) => {
-                let mut cmd = Command::new(stdbuf);
+                let mut cmd = host(stdbuf);
                 cmd.args(["-oL", "-eL"]).arg(program);
                 cmd
             }
-            None => Command::new(program),
+            None => host(program),
         };
         cmd.args(args).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped());
         let parent = std::process::id();
@@ -300,7 +325,7 @@ mod tests {
     #[test]
     fn options_match_the_settings() {
         let cfg = Config { name: "Den".into(), sound: false, ..Config::default() };
-        let args = arguments(&cfg, Some("4321"), Path::new("/x")).join(" ");
+        let args = arguments(&cfg, Some("4321"), Path::new("/x"), true).join(" ");
         assert_eq!(
             args,
             "-rc /x/uxplayrc -n Den -nh -key /x/key.pem -s 1920x1080@60 -fps 60 -pin 4321 -reg /x/devices -as 0 -vs xvimagesink"

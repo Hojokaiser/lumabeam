@@ -51,6 +51,9 @@ export component AppWindow inherits Window {
     in property <bool> details-open;
     in property <bool> about-open;
     in property <[SettingRow]> about;
+    in property <bool> asking;
+    in property <bool> agree-focused;
+    in property <[SettingRow]> terms;
 
     // "up" "down" "left" "right" "enter" "back" "fullscreen"
     callback key(string);
@@ -61,6 +64,7 @@ export component AppWindow inherits Window {
     callback show-about(bool);
     callback disconnect();
     callback fix();
+    callback answer(bool);
     callback row-clicked(int);
     callback option-clicked(int, int);
     callback name-accepted(string);
@@ -125,6 +129,9 @@ export component AppWindow inherits Window {
             hardware-open: root.details-open;
             about-open: root.about-open;
             about: root.about;
+            asking: root.asking;
+            agree-focused: root.agree-focused;
+            terms: root.terms;
             can-fullscreen: true;
             rename => { root.rename(); }
             name-accepted(t) => { root.name-accepted(t); }
@@ -134,6 +141,7 @@ export component AppWindow inherits Window {
             show-about(open) => { root.show-about(open); }
             fullscreen => { root.key("fullscreen"); }
             fix => { root.fix(); }
+            answer(agree) => { root.answer(agree); }
             row-clicked(i) => { root.row-clicked(i); }
             option-clicked(i, j) => { root.option-clicked(i, j); }
         }

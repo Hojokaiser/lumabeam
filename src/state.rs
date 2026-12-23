@@ -81,6 +81,9 @@ impl Row {
     fn kv(label: &'static str, value: impl Into<String>) -> Row {
         Row { value: value.into(), ..Row::new(RowId::None, "kv", label) }
     }
+    fn note(value: &str) -> Row {
+        Row { value: value.into(), ..Row::new(RowId::None, "note", "") }
+    }
     fn toggle(id: RowId, label: &'static str, on: bool, hint: &str) -> Row {
         Row { on, hint: hint.into(), ..Row::new(id, "toggle", label) }
     }
@@ -109,6 +112,12 @@ pub struct UiState {
     pub row: usize,
     pub editing: bool,
     pub about: bool,
+    /// The page that asks before anything is downloaded is open.
+    pub asking: bool,
+    /// On that page the remote or keyboard is on "Agree".
+    pub agree_focused: bool,
+    /// It opened by itself already (once per start is enough).
+    asked: bool,
     /// The PIN of the running UxPlay.
     pub pin: Option<String>,
     pub pin_wanted: bool,
@@ -133,6 +142,9 @@ impl UiState {
             row: 0,
             editing: false,
             about: false,
+            asking: false,
+            agree_focused: false,
+            asked: false,
             pin: None,
             pin_wanted: false,
             source: String::new(),
@@ -243,7 +255,7 @@ impl UiState {
     pub fn error(&self) -> String {
         match &self.receiver {
             Receiver::Failed(why) => why.clone(),
-            Receiver::Missing if !self.can_install() => "Install the package \"uxplay\" with your system's software installer.".into(),
+            Receiver::Missing if !self.can_install() => "Your Linux distribution doesn't offer UxPlay for automatic installation. Install UxPlay yourself (github.com/FDH2/UxPlay), then press Try again.".into(),
             _ => String::new(),
         }
     }
@@ -264,9 +276,8 @@ impl UiState {
         match self.fix_text() {
             "" => vec![],
             "Install UxPlay" => {
-                self.receiver = Receiver::Installing;
-                self.notice.clear();
-                vec![Effect::Install]
+                self.ask();
+                vec![]
             }
             _ => {
                 self.receiver = Receiver::Checking;
@@ -274,6 +285,41 @@ impl UiState {
                 vec![Effect::Check]
             }
         }
+    }
+
+    /// UxPlay isn't on this PC: explain and ask, by itself only once.
+    pub fn missing(&mut self) {
+        self.receiver = Receiver::Missing;
+        if self.can_install() && !self.asked {
+            self.ask();
+        }
+    }
+
+    fn ask(&mut self) {
+        self.asked = true;
+        self.asking = true;
+        self.agree_focused = false;
+    }
+
+    /// The answer. Nothing is downloaded without a yes.
+    pub fn answer(&mut self, agree: bool) -> Vec<Effect> {
+        if !std::mem::take(&mut self.asking) || !agree {
+            return vec![];
+        }
+        self.receiver = Receiver::Installing;
+        self.notice.clear();
+        vec![Effect::Install]
+    }
+
+    pub fn terms(&self) -> Vec<Row> {
+        vec![
+            Row::note("LumaBeam is only the window. To receive a picture it needs other people's programs, which are not part of LumaBeam. If you agree, your system downloads and installs them now from your Linux distribution, and asks for your password."),
+            Row::kv("UxPlay", "Does the receiving. License: GPL 3 or later; parts are LGPL 2.1 or later and MIT. It contains code for Apple's FairPlay that was made by reverse engineering, without Apple's approval."),
+            Row::kv("GStreamer", "Shows the picture and plays the sound. License: LGPL 2 or later; some plugins GPL 2 or later, MIT or MPL 1.1."),
+            Row::kv("FFmpeg", "Decodes H.264 and H.265 video and AAC sound. License: LGPL 2.1 or later; most distributions build it as GPL 2 or later. In some countries these formats are covered by patents."),
+            Row::kv("Libraries", "libplist: LGPL 2.1 or later. Avahi: LGPL 2 or later. OpenSSL: Apache 2.0. Your system may add others that these need; every package comes with its own license text."),
+            Row::kv("Your choice", "You decide whether to install and use them, and whether that is allowed where you live. They come without any warranty. The makers of LumaBeam don't supply them and take no responsibility for them or their use."),
+        ]
     }
 
     pub fn beam_detail(&self) -> &'static str {
@@ -300,8 +346,8 @@ impl UiState {
         let Some(c) = &self.checks else { return vec![] };
         let decoder = |known, what: &str| match known {
             Some(true) => format!("{what} can be decoded"),
-            Some(false) => "Missing: install the package gstreamer1.0-libav".into(),
-            None => "Can't tell (gstreamer1.0-tools isn't installed)".into(),
+            Some(false) => "Missing: GStreamer's FFmpeg plugin (libav)".into(),
+            None => "Can't tell (gst-inspect-1.0 isn't installed)".into(),
         };
         vec![
             Row::kv(
@@ -469,6 +515,15 @@ impl UiState {
     // ------------------------------------------------------------ keys
 
     pub fn key(&mut self, key: Key) -> Vec<Effect> {
+        if self.asking {
+            match key {
+                Key::Left | Key::Right => self.agree_focused = !self.agree_focused,
+                Key::Enter => return self.answer(self.agree_focused),
+                Key::Back => return self.answer(false),
+                _ => {}
+            }
+            return vec![];
+        }
         if self.about {
             self.about = false;
             return vec![];
@@ -559,6 +614,27 @@ mod tests {
         assert!(s.event(Event::Exited(Some("no".into()), Duration::from_secs(1))).is_empty());
         assert_eq!(s.receiver, Receiver::Failed("no".into()));
         assert_eq!(s.fix_text(), "Try again");
+    }
+
+    #[test]
+    fn nothing_is_installed_without_a_yes() {
+        let mut s = UiState::new(Config::default());
+        s.checks = Some(Checks { can_install: true, ..Checks::default() });
+        s.missing();
+        assert!(s.asking);
+        assert!(s.key(Key::Enter).is_empty(), "Enter alone must not agree");
+        assert!(!s.asking);
+        s.missing();
+        assert!(!s.asking, "asks by itself only once");
+        assert!(s.fix().is_empty());
+        assert!(s.asking);
+        assert!(s.answer(false).is_empty());
+        assert_eq!(s.receiver, Receiver::Missing);
+        s.fix();
+        s.key(Key::Right);
+        assert_eq!(s.key(Key::Enter), [Effect::Install]);
+        assert_eq!(s.receiver, Receiver::Installing);
+        assert!(s.answer(true).is_empty(), "a second click does nothing");
     }
 
     #[test]

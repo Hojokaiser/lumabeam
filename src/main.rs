@@ -50,6 +50,7 @@ struct Controller {
     ticks: Rc<VecModel<StepItem>>,
     details: Rc<VecModel<SettingRow>>,
     about: Rc<VecModel<SettingRow>>,
+    terms: Rc<VecModel<SettingRow>>,
 }
 
 impl Controller {
@@ -104,12 +105,12 @@ impl Controller {
         self.running.borrow_mut().take();
         let mut s = self.state.borrow_mut();
         let Some(program) = uxplay::find() else {
-            s.receiver = Receiver::Missing;
+            s.missing();
             return;
         };
         s.pin = s.cfg.pin.then(uxplay::new_pin);
         s.receiver = Receiver::Starting;
-        let args = uxplay::arguments(&s.cfg, s.pin.as_deref(), &self.dir);
+        let args = uxplay::arguments(&s.cfg, s.pin.as_deref(), &self.dir, s.checks.as_ref().is_none_or(|c| c.knows_rc));
         let events = Arc::new(move |event: Event| {
             on_ui(move |c| {
                 if c.run.get() == run {
@@ -175,11 +176,14 @@ impl Controller {
         w.set_sound_on(s.cfg.sound);
         w.set_details_open(s.cfg.details_open);
         w.set_about_open(s.about);
+        w.set_asking(s.asking);
+        w.set_agree_focused(s.agree_focused);
         w.set_editing_name(s.editing);
         sync(&self.overview, s.overview().into_iter().map(Into::into).collect());
         let ticks = s.ticks().into_iter().map(|(label, known)| step(label, known.map_or(1, |yes| if yes { 2 } else { 0 })));
         sync(&self.ticks, ticks.collect());
         sync(&self.details, s.details().into_iter().map(|r| setting_row(r, false)).collect());
+        sync(&self.terms, s.terms().into_iter().map(|r| setting_row(r, false)).collect());
         sync(&self.about, s.about_rows().into_iter().map(|r| setting_row(r, false)).collect());
         let rows = s.rows().into_iter().enumerate();
         sync(&self.rows, rows.map(|(i, r)| setting_row(r, s.screen == Screen::Settings && i == s.row)).collect());
@@ -239,6 +243,7 @@ fn wire(window: &AppWindow, controller: &Rc<Controller>) {
     on!(on_toggle_details, |c| c.apply(|s| s.toggle_details()));
     on!(on_disconnect, |c| c.apply(|s| s.disconnect()));
     on!(on_fix, |c| c.apply(|s| s.fix()));
+    on!(on_answer, |c, agree| c.apply(|s| s.answer(agree)));
     on!(on_show_about, |c, open| c.apply(|s| {
         s.about = open;
         vec![]
@@ -282,7 +287,7 @@ fn main() -> Result<()> {
 
     let window = AppWindow::new()?;
     // Ties the window to lumabeam.desktop (name and icon); needs the window system, so after it.
-    slint::set_xdg_app_id("lumabeam")?;
+    slint::set_xdg_app_id(std::env::var("FLATPAK_ID").unwrap_or_else(|_| "lumabeam".into()))?;
     window.set_corner_text(VERSION.trim().into());
     let controller = Rc::new(Controller {
         window: window.clone_strong(),
@@ -297,6 +302,7 @@ fn main() -> Result<()> {
         ticks: Rc::default(),
         details: Rc::default(),
         about: Rc::default(),
+        terms: Rc::default(),
     });
     window.set_chips(controller.chips.clone().into());
     window.set_steps(controller.steps.clone().into());
@@ -305,6 +311,7 @@ fn main() -> Result<()> {
     window.set_ticks(controller.ticks.clone().into());
     window.set_details(controller.details.clone().into());
     window.set_about(controller.about.clone().into());
+    window.set_terms(controller.terms.clone().into());
     CONTROLLER.with(|c| *c.borrow_mut() = Rc::downgrade(&controller));
     wire(&window, &controller);
     controller.render();
@@ -347,6 +354,7 @@ mod tour {
                 sound: Some(true),
                 link: Some(("Wi-Fi".into(), [192, 0, 2, 10].into())),
                 can_install: true,
+                knows_rc: true,
             });
             s.receiver = Receiver::Ready;
         }),
@@ -372,6 +380,11 @@ mod tour {
             s.checks.as_mut().unwrap().uxplay = None;
         }),
         ("10-about", |c| c.state.borrow_mut().about = true),
+        ("11-terms", |c| {
+            let mut s = c.state.borrow_mut();
+            s.about = false;
+            s.missing();
+        }),
     ];
 
     pub fn start(c: Rc<Controller>, dir: PathBuf) {

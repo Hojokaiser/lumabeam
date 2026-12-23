@@ -2,7 +2,7 @@
 
 use std::net::{Ipv4Addr, UdpSocket};
 use std::path::Path;
-use std::process::{Command, Stdio};
+use std::process::Stdio;
 
 use crate::uxplay;
 
@@ -16,24 +16,28 @@ pub struct Checks {
     pub sound: Option<bool>,
     /// "Wi-Fi" or "LAN", and the address.
     pub link: Option<(String, Ipv4Addr)>,
-    /// Whether the Install button can work here (Debian, Ubuntu and relatives).
+    /// Whether the Install button can work here (Debian, Ubuntu, Fedora and relatives).
     pub can_install: bool,
+    /// UxPlay knows `-rc` (older versions don't).
+    pub knows_rc: bool,
 }
 
 pub fn check() -> Checks {
+    let program = uxplay::find();
     Checks {
-        uxplay: uxplay::find().map(|p| uxplay::version(&p).unwrap_or_default()),
-        avahi: Path::new("/run/avahi-daemon/socket").exists(),
+        knows_rc: program.as_ref().is_some_and(|p| uxplay::knows(p, "-rc")),
+        uxplay: program.map(|p| uxplay::version(&p).unwrap_or_default()),
+        avahi: uxplay::host("test").args(["-S", "/run/avahi-daemon/socket"]).status().is_ok_and(|s| s.success()),
         video: has_element("avdec_h264"),
         sound: has_element("avdec_aac"),
         link: link(),
-        can_install: uxplay::on_path("apt-get").is_some() && uxplay::on_path("pkexec").is_some(),
+        can_install: installer().is_some() && uxplay::on_path("pkexec").is_some(),
     }
 }
 
 fn has_element(name: &str) -> Option<bool> {
     let tool = uxplay::on_path("gst-inspect-1.0")?;
-    let status = Command::new(tool).args(["--exists", name]).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).status();
+    let status = uxplay::host(tool).args(["--exists", name]).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).status();
     Some(status.ok()?.success())
 }
 
@@ -65,10 +69,26 @@ fn default_interface(routes: &str) -> Option<String> {
         .map(|(_, name)| name)
 }
 
+/// The distribution's own installer, with the packages that have UxPlay and the decoders.
+/// Only distributions that offer UxPlay themselves (Arch and openSUSE don't).
+const INSTALLERS: [&[&str]; 2] = [
+    &["apt-get", "install", "-y", "uxplay", "gstreamer1.0-libav", "gstreamer1.0-plugins-bad"],
+    &["dnf", "install", "-y", "uxplay", "gstreamer1-plugin-libav", "gstreamer1-plugins-bad-free"],
+];
+
+fn installer() -> Option<&'static [&'static str]> {
+    // Read-only systems (Silverblue, Bazzite, ...) have dnf, but it can't install there.
+    if uxplay::on_path("rpm-ostree").is_some() {
+        return None;
+    }
+    INSTALLERS.into_iter().find(|i| uxplay::on_path(i[0]).is_some())
+}
+
 /// Installs UxPlay from the distribution; the system asks for the password.
 pub fn install_uxplay() -> Result<(), String> {
-    let out = Command::new("pkexec")
-        .args(["apt-get", "install", "-y", "uxplay", "gstreamer1.0-libav", "gstreamer1.0-plugins-bad"])
+    let command = installer().ok_or("no installer found")?;
+    let out = uxplay::host("pkexec")
+        .args(command)
         .stdin(Stdio::null())
         .output()
         .map_err(|e| e.to_string())?;
@@ -77,7 +97,7 @@ pub fn install_uxplay() -> Result<(), String> {
         Some(126 | 127) => Err("no permission was given".into()),
         _ => {
             let text = String::from_utf8_lossy(&out.stderr).into_owned();
-            Err(text.lines().rev().find(|l| !l.trim().is_empty()).unwrap_or("apt-get failed").to_owned())
+            Err(text.lines().rev().find(|l| !l.trim().is_empty()).unwrap_or("the installer failed").to_owned())
         }
     }
 }

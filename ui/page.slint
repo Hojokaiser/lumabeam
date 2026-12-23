@@ -806,6 +806,55 @@ component AboutBox inherits Rectangle {
     }
 }
 
+// Asks before the programs LumaBeam needs are downloaded. Only its buttons answer.
+component TermsBox inherits Rectangle {
+    in property <[SettingRow]> rows;
+    in property <bool> agree-focused;
+    callback answer(bool);
+    background: #000000AA;
+    TouchArea {}
+    Rectangle {
+        width: min(root.width - 6rem, 76rem);
+        height: box.preferred-height;
+        border-radius: 1.6rem;
+        background: Theme.panel;
+        border-width: 1px;
+        border-color: Theme.line;
+        box := VerticalLayout {
+            padding: 2.4rem;
+            spacing: 1.2rem;
+            Text {
+                text: "Download the parts that receive the picture?";
+                color: Theme.fg;
+                font-size: 2rem;
+                font-weight: 800;
+            }
+            for row in root.rows: SettingRowView {
+                item: row;
+            }
+            HorizontalLayout {
+                alignment: end;
+                spacing: 1.2rem;
+                padding-top: 0.8rem;
+                Pill {
+                    text: "Not now";
+                    focused: !root.agree-focused;
+                    clicked => {
+                        root.answer(false);
+                    }
+                }
+                Pill {
+                    text: "I agree, download and install";
+                    focused: root.agree-focused;
+                    clicked => {
+                        root.answer(true);
+                    }
+                }
+            }
+        }
+    }
+}
+
 export component OnePage inherits Rectangle {
     in property <string> name;
     in property <string> status;
@@ -818,6 +867,10 @@ export component OnePage inherits Rectangle {
     // Non-empty: a button that puts right what is missing.
     in property <string> fix-text;
     callback fix();
+    in property <bool> asking;
+    in property <bool> agree-focused;
+    in property <[SettingRow]> terms;
+    callback answer(bool);
     in property <bool> editing;
     // 0 readiness bar, 1 name, 2 the panel's tab, 3 the fix button (remote focus while the panel is closed)
     in property <int> remote-focus;
@@ -1053,6 +1106,13 @@ export component OnePage inherits Rectangle {
         }
     }
 
+    if root.asking: TermsBox {
+        rows: root.terms;
+        agree-focused: root.agree-focused;
+        answer(agree) => {
+            root.answer(agree);
+        }
+    }
     if root.about-open: AboutBox {
         version: root.version;
         rows: root.about;
