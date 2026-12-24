@@ -43,10 +43,13 @@ fn host(program: impl AsRef<std::ffi::OsStr>) -> Command {
     cmd
 }
 
-/// Opens LumaCast if its program is in the same folder, otherwise its download page.
+/// Opens the installed LumaCast, or the portable one in the same folder. Without either, its download page.
 #[cfg(windows)]
 pub fn open() {
-    let file = std::env::current_exe().ok().and_then(|me| beside(&me, ".exe"));
+    let installed = std::env::var_os("LOCALAPPDATA").map(|dir| Path::new(&dir).join(r"Programs\LumaCast\lumacast.exe"));
+    let file = installed
+        .filter(|exe| exe.is_file())
+        .or_else(|| std::env::current_exe().ok().and_then(|me| beside(&me, ".exe")));
     let result = match file {
         Some(file) => Command::new(file).stdin(Stdio::null()).spawn(),
         None => {
@@ -59,10 +62,10 @@ pub fn open() {
     }
 }
 
-/// The newest "lumacast-<version>...<ending>" in the folder of `me`.
+/// The newest "lumacast-<version>...<ending>" in the folder of `me`, but never its installer.
 fn beside(me: &Path, ending: &str) -> Option<PathBuf> {
     let names = std::fs::read_dir(me.parent()?).ok()?.filter_map(|e| e.ok()?.file_name().into_string().ok());
-    let newest = names.filter(|n| n.starts_with("lumacast-") && n.ends_with(ending)).max()?;
+    let newest = names.filter(|n| n.starts_with("lumacast-") && n.ends_with(ending) && !n.contains("setup")).max()?;
     Some(me.with_file_name(newest))
 }
 
@@ -74,11 +77,13 @@ mod tests {
         std::fs::create_dir_all(&dir).unwrap();
         let me = dir.join("lumabeam-2.AppImage");
         assert_eq!(super::beside(&me, ".AppImage"), None);
-        for name in ["lumacast-1.AppImage", "lumacast-2.AppImage", "lumacast-3.exe", "lumabeam-9.AppImage"] {
+        for name in ["lumacast-1.AppImage", "lumacast-2.AppImage", "lumacast-3-windows-portable.exe", "lumacast-3-windows-setup.exe", "lumabeam-9.AppImage"] {
             std::fs::write(dir.join(name), "").unwrap();
         }
         let found = super::beside(&me, ".AppImage");
+        let windows = super::beside(&me, ".exe");
         std::fs::remove_dir_all(&dir).unwrap();
         assert_eq!(found, Some(dir.join("lumacast-2.AppImage")));
+        assert_eq!(windows, Some(dir.join("lumacast-3-windows-portable.exe")));
     }
 }

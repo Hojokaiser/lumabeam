@@ -1,0 +1,22 @@
+# LumaBeam privacy policy
+
+Last updated: 24 December 2026
+
+LumaBeam does not collect, sell or share personal data. It has no accounts, ads, analytics or crash
+reporting, and it sends nothing to the developer.
+
+**Beaming.** Picture and sound from your device go straight to UxPlay, a separate program on your PC, over
+your local network. LumaBeam does not record them.
+
+**What other devices nearby can see.** So that they can find it, the PC's LumaBeam name and network
+address are announced on your local network.
+
+**Downloads.** Only after you agree: on Linux, your system installs UxPlay and the programs it needs from your
+distribution. On Windows, LumaBeam downloads UxPlay from GitHub, and Windows' own installer (winget) gets
+Apple's Bonjour. Like any download, this shows those services your network address. LumaBeam makes no other
+internet connections by itself.
+
+**What stays on your PC.** LumaBeam saves its settings, UxPlay's key and the devices that used a PIN.
+Deleting LumaBeam's settings folder removes them.
+
+**Contact.** Questions: open an issue in the [LumaBeam repository](https://github.com/Hojokaiser/lumabeam/issues).

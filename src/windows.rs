@@ -23,6 +23,24 @@ const FOLDER: &str = "uxplay-1.73.7";
 
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
+/// The license texts travel inside the .exe; Info names the file they are written to.
+pub fn write_licenses(dir: &Path) -> std::io::Result<()> {
+    let text = concat!(
+        "LumaBeam is free software under the GNU GPL, version 3 or later. No warranty.\n",
+        "Its source code: https://github.com/Hojokaiser/lumabeam\n\n",
+        include_str!("../LICENSE"),
+        "\n\n==============================================================================\n\n",
+        include_str!("../packaging/windows/THIRD-PARTY.txt"),
+        "\n\n==============================================================================\nThe Inter font\n\n",
+        include_str!("../ui/fonts/LICENSE-Inter.txt"),
+    );
+    let file = dir.join("licenses.txt");
+    if std::fs::metadata(&file).is_ok_and(|m| m.len() == text.len() as u64) {
+        return Ok(());
+    }
+    std::fs::write(file, text)
+}
+
 /// A program that doesn't open a console window.
 pub fn command(program: impl AsRef<std::ffi::OsStr>) -> Command {
     let mut cmd = Command::new(program);

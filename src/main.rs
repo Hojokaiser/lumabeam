@@ -289,6 +289,10 @@ fn main() -> Result<()> {
         return Ok(());
     }
     let dir = config::dir()?;
+    #[cfg(windows)]
+    if let Err(e) = windows::write_licenses(&dir) {
+        eprintln!("couldn't write the license texts: {e}");
+    }
     let cfg = Config::load(&dir.join("lumabeam.toml"));
     let fullscreen = cfg.window_fullscreen;
 

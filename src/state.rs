@@ -418,7 +418,14 @@ impl UiState {
         let mut rows = vec![
             Row::kv("What it is", "Shows the screen of an iPhone, iPad or Mac on this PC. The sister app of LumaCast."),
             Row::kv("Made with", "Slint, and the Inter font (SIL Open Font License)."),
-            Row::kv("License", "GNU GPL version 3 or later. No warranty."),
+            Row::kv(
+                "License",
+                if on_windows() {
+                    r"GNU GPL version 3 or later. No warranty. All license texts: %LOCALAPPDATA%\LumaBeam\licenses.txt"
+                } else {
+                    "GNU GPL version 3 or later. No warranty."
+                },
+            ),
             Row::kv("Trademarks", "Compatible with AirPlay. AirPlay, iPhone, iPad and Mac are trademarks of Apple Inc. LumaBeam is not affiliated with or endorsed by Apple."),
         ];
         rows.extend(self.legal_rows());

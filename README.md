@@ -1,6 +1,6 @@
 # LumaBeam
 
-**Beam your iPhone, iPad or Mac onto your Linux PC's screen.** The sister app of [LumaCast](https://github.com/Hojokaiser/lumacast), with the same window. LumaCast receives from Android phones and Windows PCs (Miracast); LumaBeam receives from Apple devices.
+**Beam your iPhone, iPad or Mac onto your PC's screen.** For Linux, and as a test version for Windows. The sister app of [LumaCast](https://github.com/Hojokaiser/lumacast), with the same window. LumaCast receives from Android phones and Windows PCs (Miracast); LumaBeam receives from Apple devices.
 
 LumaBeam is compatible with AirPlay. The receiving is done by [UxPlay](https://github.com/FDH2/UxPlay), a
 separate free program that LumaBeam starts, sets up and follows, so no terminal is needed.
@@ -15,6 +15,13 @@ For 64-bit PCs. Download one of these from [Releases](https://github.com/Hojokai
 
 - **`.flatpak`**: any Linux with Flatpak. Open the file with your software app and install it.
 - **`.AppImage`**: one file, nothing to install. In its Properties, allow it to run as a program, then open it. Needs glibc 2.39 or newer.
+
+**Windows 10 and 11: test version.** It has not run on a real Windows PC yet; please report how it goes.
+
+- **`-windows-setup.exe`**: the normal installation, for your user only. Adds LumaBeam to the Start menu; remove it in Windows' settings.
+- **`-windows-portable.exe`**: one file, nothing to install.
+
+The files are not signed, so Windows may warn: **More info › Run anyway**. If the firewall asks about `uxplay.exe`, allow it on private networks.
 
 ### The parts that receive the picture
 
@@ -36,7 +43,10 @@ countries and regions H.264, H.265 and AAC are covered by patents. Laws differ b
 you're allowed to use these programs where you live. They come without warranty; the makers of LumaBeam don't supply them
 and accept no liability for them.
 
-The automatic installation works on Debian, Ubuntu, Fedora and their relatives. Arch, openSUSE and read-only systems
+On Windows, LumaBeam downloads [this build of UxPlay](https://github.com/mbologna/uxplay-windows), made by someone else, with
+GStreamer and FFmpeg inside (GPL 3 or later), and Windows' own installer (winget) gets Apple's Bonjour. About 80 MB.
+
+On Linux, the automatic installation works on Debian, Ubuntu, Fedora and their relatives. Arch, openSUSE and read-only systems
 (Silverblue, Bazzite, ...) don't offer UxPlay that way; install it yourself there, and LumaBeam finds it.
 
 LumaBeam is in English. Device names in other scripts, such as Chinese, Japanese, Thai or Arabic, use the fonts of your
@@ -58,13 +68,16 @@ system. If you see empty boxes instead of letters, install the fonts for your la
 | Broken or green picture | **Software decoding** on. |
 | Black picture in a video app | The video is copy-protected (Netflix and others). That can't be shown. |
 
-Settings, the device key and remembered devices are in `~/.config/lumabeam` (Flatpak: `~/.var/app/io.github.hojokaiser.LumaBeam/config/lumabeam`).
+Settings, the device key and remembered devices are in `~/.config/lumabeam` (Flatpak: `~/.var/app/io.github.hojokaiser.LumaBeam/config/lumabeam`, Windows: `%LOCALAPPDATA%\LumaBeam`).
 
 ## Build it yourself
 
     ./build.sh
     ./install.sh
     ./package.sh            # makes the Flatpak and the AppImage in dist/
+    ./build-windows.sh      # the Windows files, made on Linux
+
+What LumaBeam does with data: [PRIVACY.md](PRIVACY.md).
 
 ## State
 
