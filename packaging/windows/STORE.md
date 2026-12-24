@@ -4,13 +4,13 @@ The Store wants needed programs named at the very start of the description (poli
 
 ## Description
 
-LumaBeam needs two other programs: UxPlay (free, GPL) and Apple's Bonjour. They are not part of LumaBeam. If they
+LumaPort needs two other programs: UxPlay (free, GPL) and Apple's Bonjour. They are not part of LumaPort. If they
 are missing, it explains them and installs them only if you agree.
 
 Shows the screen of your iPhone, iPad or Mac on this PC. Choose the PC's name under Control Center > Screen
 Mirroring, and the picture opens in its own window. Copy-protected video, such as Netflix, can't be shown.
 
-Compatible with AirPlay. AirPlay, iPhone, iPad and Mac are trademarks of Apple Inc. LumaBeam is not affiliated with or
+Compatible with AirPlay. AirPlay, iPhone, iPad and Mac are trademarks of Apple Inc. LumaPort is not affiliated with or
 endorsed by Apple. Free software under the GNU GPL, version 3 or later.
 
 ## Notes for certification
@@ -23,5 +23,5 @@ endorsed by Apple. Free software under the GNU GPL, version 3 or later.
 
 ## Links
 
-- Privacy policy: https://github.com/Hojokaiser/lumabeam/blob/main/PRIVACY.md
-- Support: https://github.com/Hojokaiser/lumabeam/issues
+- Privacy policy: https://github.com/Hojokaiser/lumaport/blob/main/PRIVACY.md
+- Support: https://github.com/Hojokaiser/lumaport/issues

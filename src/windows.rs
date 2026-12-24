@@ -1,6 +1,6 @@
 //! What is different on Windows: where UxPlay comes from, and how its process is tied to ours.
 //!
-//! UxPlay's own project offers no Windows program. After a yes, LumaBeam downloads a build of it
+//! UxPlay's own project offers no Windows program. After a yes, LumaPort downloads a build of it
 //! made by someone else, straight from their page, and checks that it is exactly the known file.
 
 use std::os::windows::io::AsRawHandle;
@@ -18,7 +18,7 @@ use windows_sys::Win32::System::JobObjects::{
 
 const URL: &str = "https://github.com/mbologna/uxplay-windows/releases/download/v1.0.3%2Bup1.73.7/uxplay-windows.zip";
 const SHA256: &str = "4ad8d1d772687fcd0cbf0c5ebd0ee04fe7d9f09666545b185750413c440e3e55";
-/// The folder it is unpacked to, inside LumaBeam's own; a new version gets a new one.
+/// The folder it is unpacked to, inside LumaPort's own; a new version gets a new one.
 const FOLDER: &str = "uxplay-1.73.7";
 
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
@@ -26,8 +26,8 @@ const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 /// The license texts travel inside the .exe; Info names the file they are written to.
 pub fn write_licenses(dir: &Path) -> std::io::Result<()> {
     let text = concat!(
-        "LumaBeam is free software under the GNU GPL, version 3 or later. No warranty.\n",
-        "Its source code: https://github.com/Hojokaiser/lumabeam\n\n",
+        "LumaPort is free software under the GNU GPL, version 3 or later. No warranty.\n",
+        "Its source code: https://github.com/Hojokaiser/lumaport\n\n",
         include_str!("../LICENSE"),
         "\n\n==============================================================================\n\n",
         include_str!("../packaging/windows/THIRD-PARTY.txt"),
@@ -159,7 +159,7 @@ pub fn link_kind() -> &'static str {
     if wireless { "Wi-Fi" } else { "LAN" }
 }
 
-/// Ends its program when it is dropped, or when LumaBeam ends in any way.
+/// Ends its program when it is dropped, or when LumaPort ends in any way.
 pub struct Job(HANDLE);
 
 impl Job {

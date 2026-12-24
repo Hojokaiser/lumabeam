@@ -5,12 +5,12 @@ fn main() {
         Ok("linux") => println!("cargo:rustc-link-arg-bins=-Wl,-z,pack-relative-relocs"),
         // Icon and version info in the .exe.
         Ok("windows") => {
-            println!("cargo:rerun-if-changed=packaging/windows/lumabeam.ico");
+            println!("cargo:rerun-if-changed=packaging/windows/lumaport.ico");
             let version = std::fs::read_to_string("VERSION").expect("VERSION is missing");
             let mut res = winresource::WindowsResource::new();
-            res.set_icon("packaging/windows/lumabeam.ico")
-                .set("ProductName", "LumaBeam")
-                .set("FileDescription", "LumaBeam")
+            res.set_icon("packaging/windows/lumaport.ico")
+                .set("ProductName", "LumaPort")
+                .set("FileDescription", "LumaPort")
                 .set("FileVersion", version.trim())
                 .set("ProductVersion", version.trim())
                 .set("LegalCopyright", "GPL-3.0-or-later");

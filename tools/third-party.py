@@ -22,8 +22,8 @@ for line in filter(str.strip, sys.stdin):
     found |= {p["id"]: p for p in meta["packages"] if p["id"] in used}
 packages = sorted(found.values(), key=lambda p: (p["name"], p["version"]))
 
-print("Third-party software in LumaBeam\n")
-print("LumaBeam is built with these Rust packages. Slint is used under GPL-3.0 (see LICENSE).\n")
+print("Third-party software in LumaPort\n")
+print("LumaPort is built with these Rust packages. Slint is used under GPL-3.0 (see LICENSE).\n")
 texts = {}
 for p in packages:
     print(f"{p['name']} {p['version']}: {p['license'] or 'see its license text'}  {p['repository'] or ''}".rstrip())

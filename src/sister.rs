@@ -73,11 +73,11 @@ fn beside(me: &Path, ending: &str) -> Option<PathBuf> {
 mod tests {
     #[test]
     fn finds_the_newest_one_beside_this_program() {
-        let dir = std::env::temp_dir().join(format!("lumabeam-sister-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("lumaport-sister-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
-        let me = dir.join("lumabeam-2.AppImage");
+        let me = dir.join("lumaport-2.AppImage");
         assert_eq!(super::beside(&me, ".AppImage"), None);
-        for name in ["lumacast-1.AppImage", "lumacast-2.AppImage", "lumacast-3-windows-portable.exe", "lumacast-3-windows-setup.exe", "lumabeam-9.AppImage"] {
+        for name in ["lumacast-1.AppImage", "lumacast-2.AppImage", "lumacast-3-windows-portable.exe", "lumacast-3-windows-setup.exe", "lumaport-9.AppImage"] {
             std::fs::write(dir.join(name), "").unwrap();
         }
         let found = super::beside(&me, ".AppImage");

@@ -1,6 +1,6 @@
 #!/bin/sh
 # Used by build.sh as Cargo's RUSTC_WRAPPER. Leaves out the text library's dictionaries for
-# splitting Thai, Khmer, Lao, Burmese, Chinese and Japanese into words (3 MB). LumaBeam's own text
+# splitting Thai, Khmer, Lao, Burmese, Chinese and Japanese into words (3 MB). LumaPort's own text
 # is English, and names in those languages still show. Slint offers no setting for this.
 case " $* " in
 *" --crate-name parley_engine "*)

@@ -774,12 +774,12 @@ component AboutBox inherits Rectangle {
             HorizontalLayout {
                 spacing: 1rem;
                 Image {
-                    source: @image-url("icons/lumabeam.svg");
+                    source: @image-url("icons/lumaport.svg");
                     width: 3rem;
                     height: 3rem;
                 }
                 Text {
-                    text: "LumaBeam " + root.version;
+                    text: "LumaPort " + root.version;
                     color: Theme.fg;
                     font-size: 2rem;
                     font-weight: 800;
@@ -806,7 +806,7 @@ component AboutBox inherits Rectangle {
     }
 }
 
-// Asks before the programs LumaBeam needs are downloaded. Only its buttons answer.
+// Asks before the programs LumaPort needs are downloaded. Only its buttons answer.
 component TermsBox inherits Rectangle {
     in property <[SettingRow]> rows;
     in property <bool> agree-focused;
@@ -855,7 +855,7 @@ component TermsBox inherits Rectangle {
     }
 }
 
-// "iPhone or Mac?  Open LumaBeam": one quiet line that leads to the sister app.
+// "iPhone or Mac?  Open LumaPort": one quiet line that leads to the sister app.
 component SisterLink inherits Rectangle {
     in property <string> question;
     in property <string> action;
@@ -951,7 +951,7 @@ export component OnePage inherits Rectangle {
             HorizontalLayout {
                 alignment: center;
                 Image {
-                    source: @image-url("icons/lumabeam.svg");
+                    source: @image-url("icons/lumaport.svg");
                     width: 7rem;
                     height: 7rem;
                 }

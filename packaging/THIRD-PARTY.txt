@@ -1,6 +1,6 @@
-Third-party software in LumaBeam
+Third-party software in LumaPort
 
-LumaBeam is built with these Rust packages. Slint is used under GPL-3.0 (see LICENSE).
+LumaPort is built with these Rust packages. Slint is used under GPL-3.0 (see LICENSE).
 
 ab_glyph 0.2.32: Apache-2.0  https://github.com/alexheretic/ab-glyph
 ab_glyph_rasterizer 0.1.10: Apache-2.0  https://github.com/alexheretic/ab-glyph

@@ -102,9 +102,9 @@ impl Parser {
     }
 }
 
-/// The program: `$LUMABEAM_UXPLAY`, or `uxplay` on the PATH (Windows: the downloaded one).
+/// The program: `$LUMAPORT_UXPLAY`, or `uxplay` on the PATH (Windows: the downloaded one).
 pub fn find() -> Option<PathBuf> {
-    if let Some(path) = std::env::var_os("LUMABEAM_UXPLAY") {
+    if let Some(path) = std::env::var_os("LUMAPORT_UXPLAY") {
         return Some(PathBuf::from(path)).filter(|p| p.is_file());
     }
     on_path("uxplay")
@@ -152,10 +152,10 @@ pub fn knows(program: &Path, option: &str) -> bool {
     })
 }
 
-/// Writes LumaBeam's options file for UxPlay, so nothing but LumaBeam decides its options.
+/// Writes LumaPort's options file for UxPlay, so nothing but LumaPort decides its options.
 /// On Windows it holds the name: UxPlay refuses letters like "ü" on the command line there.
 pub fn write_options(cfg: &Config, dir: &Path) -> std::io::Result<()> {
-    let mut text = "# Written by LumaBeam, which passes UxPlay's options itself.\n".to_owned();
+    let mut text = "# Written by LumaPort, which passes UxPlay's options itself.\n".to_owned();
     if cfg!(windows) {
         text += &name_option(&cfg.name);
     }
@@ -167,11 +167,11 @@ fn name_option(name: &str) -> String {
     format!("n \"{}\"\n", name.replace('"', "'").replace('\\', "/"))
 }
 
-/// UxPlay's options for these settings. `dir` holds LumaBeam's own files.
+/// UxPlay's options for these settings. `dir` holds LumaPort's own files.
 pub fn arguments(cfg: &Config, pin: Option<&str>, dir: &Path, knows_rc: bool) -> Vec<String> {
     // Windows: UxPlay starts in that folder, so a user name with "ü" isn't in the options.
     let file = |name: &str| if cfg!(windows) { name.to_owned() } else { dir.join(name).to_string_lossy().into_owned() };
-    // -rc: LumaBeam's (empty) options file, so a ~/.uxplayrc can't change what the window shows.
+    // -rc: LumaPort's (empty) options file, so a ~/.uxplayrc can't change what the window shows.
     let mut args: Vec<String> = if knows_rc { vec!["-rc".into(), file("uxplayrc")] } else { vec![] };
     let mut add = |items: &[&str]| args.extend(items.iter().map(|s| s.to_string()));
     if !cfg!(windows) {
@@ -255,7 +255,7 @@ impl Running {
         #[cfg(unix)]
         unsafe {
             cmd.pre_exec(move || {
-                // If LumaBeam crashes, UxPlay ends too.
+                // If LumaPort crashes, UxPlay ends too.
                 if libc::prctl(libc::PR_SET_PDEATHSIG, libc::SIGTERM) != 0 {
                     return Err(std::io::Error::last_os_error());
                 }

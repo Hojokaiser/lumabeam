@@ -6,9 +6,9 @@ use crate::config::{clean_name, Config, Output, Resolution, TextSize};
 use crate::system::Checks;
 use crate::uxplay::Event;
 
-/// Whether to show Windows' texts. For screenshots of them on Linux: LUMABEAM_AS_WINDOWS.
+/// Whether to show Windows' texts. For screenshots of them on Linux: LUMAPORT_AS_WINDOWS.
 fn on_windows() -> bool {
-    cfg!(windows) || cfg!(feature = "screenshots") && std::env::var_os("LUMABEAM_AS_WINDOWS").is_some()
+    cfg!(windows) || cfg!(feature = "screenshots") && std::env::var_os("LUMAPORT_AS_WINDOWS").is_some()
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -264,7 +264,7 @@ impl UiState {
     pub fn error(&self) -> String {
         match &self.receiver {
             Receiver::Failed(why) => why.clone(),
-            Receiver::Missing if !self.can_install() && on_windows() => "LumaBeam can't install UxPlay on this PC. It needs 64-bit Windows 10 (2018) or newer.".into(),
+            Receiver::Missing if !self.can_install() && on_windows() => "LumaPort can't install UxPlay on this PC. It needs 64-bit Windows 10 (2018) or newer.".into(),
             Receiver::Missing if !self.can_install() => "Your Linux distribution doesn't offer UxPlay for automatic installation. Install UxPlay yourself (github.com/FDH2/UxPlay), then press Try again.".into(),
             _ => String::new(),
         }
@@ -324,9 +324,9 @@ impl UiState {
     /// Shown once, before the first installation.
     pub fn terms(&self) -> Vec<Row> {
         let intro = if on_windows() {
-            "LumaBeam is only the window. These programs do the rest. They are not part of LumaBeam; if you agree, it downloads them (about 80 MB)."
+            "LumaPort is only the window. These programs do the rest. They are not part of LumaPort; if you agree, it downloads them (about 80 MB)."
         } else {
-            "LumaBeam is only the window. These programs do the rest. They are not part of LumaBeam; if you agree, your system installs them and asks for your password."
+            "LumaPort is only the window. These programs do the rest. They are not part of LumaPort; if you agree, your system installs them and asks for your password."
         };
         let mut rows = vec![Row::note(intro)];
         rows.extend(self.legal_rows());
@@ -352,7 +352,7 @@ impl UiState {
             ]
         };
         rows.push(Row::kv("Good to know", "UxPlay's FairPlay code was reverse engineered, without Apple's approval. In 2004 Apple had a different program, PlayFair, taken offline; that was about iTunes music. Video and sound formats may be patented in your country or region."));
-        rows.push(Row::kv("Your responsibility", "Laws differ by country and region. Please check that you're allowed to use these programs where you live. They come without warranty, and the makers of LumaBeam accept no liability for them."));
+        rows.push(Row::kv("Your responsibility", "Laws differ by country and region. Please check that you're allowed to use these programs where you live. They come without warranty, and the makers of LumaPort accept no liability for them."));
         rows
     }
 
@@ -421,12 +421,12 @@ impl UiState {
             Row::kv(
                 "License",
                 if on_windows() {
-                    r"GNU GPL version 3 or later. No warranty. All license texts: %LOCALAPPDATA%\LumaBeam\licenses.txt"
+                    r"GNU GPL version 3 or later. No warranty. All license texts: %LOCALAPPDATA%\LumaPort\licenses.txt"
                 } else {
                     "GNU GPL version 3 or later. No warranty."
                 },
             ),
-            Row::kv("Trademarks", "Compatible with AirPlay. AirPlay, iPhone, iPad and Mac are trademarks of Apple Inc. LumaBeam is not affiliated with or endorsed by Apple."),
+            Row::kv("Trademarks", "Compatible with AirPlay. AirPlay, iPhone, iPad and Mac are trademarks of Apple Inc. LumaPort is not affiliated with or endorsed by Apple."),
         ];
         rows.extend(self.legal_rows());
         rows

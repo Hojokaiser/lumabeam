@@ -1,6 +1,6 @@
 [package]
-name = "lumabeam"
-description = "LumaBeam: shows an iPhone, iPad or Mac screen on a Linux or Windows PC (a window for UxPlay)"
+name = "lumaport"
+description = "LumaPort: shows an iPhone, iPad or Mac screen on a Linux or Windows PC (a window for UxPlay)"
 version = "0.1.0"
 edition = "2021"
 rust-version = "1.82"
@@ -34,7 +34,7 @@ slint-build = "1.19"
 winresource = "0.1"
 
 [features]
-# Developer tool: LUMABEAM_SCREENSHOTS=<dir> saves a PNG of every screen and quits.
+# Developer tool: LUMAPORT_SCREENSHOTS=<dir> saves a PNG of every screen and quits.
 screenshots = ["dep:png"]
 
 # As small as possible.

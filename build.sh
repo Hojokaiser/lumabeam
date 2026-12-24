@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tests and builds LumaBeam into dist/lumabeam.
+# Tests and builds LumaPort into dist/lumaport.
 #
 #   ./build.sh            test and build
 #   ./build.sh --stamp    the same, with the current time as the new version
@@ -14,7 +14,7 @@ here=$PWD
 steps='export RUSTC_WRAPPER=$PWD/tools/rustc-small.sh; cargo test --profile release-test --locked & t=$!; cargo build --release --locked && wait $t'
 if command -v cargo > /dev/null; then
     bash -c "$steps"
-    out=${CARGO_TARGET_DIR:-target}/release/lumabeam
+    out=${CARGO_TARGET_DIR:-target}/release/lumaport
 else
     cache=$HOME/.cache/lumacast-build
     target=$HOME/.cache/lumabeam-build
@@ -23,10 +23,10 @@ else
         --env=FLATPAK_ENABLE_SDK_EXT=rust-stable --command=bash org.freedesktop.Sdk//25.08 -c "
         . '$cache/tools/env.sh'; export CARGO_TARGET_DIR='$target' CARGO_NET_OFFLINE=true
         cd '$here' && $steps"
-    out=$target/release/lumabeam
+    out=$target/release/lumaport
 fi
 mkdir -p dist
 # Stored compressed; tools/launcher.sh in front unpacks it when it starts.
-{ cat tools/launcher.sh; xz --x86 --lzma2=preset=9e,dict=16MiB,lc=0,lp=0,pb=0 -c "$out"; } > dist/lumabeam
-chmod 755 dist/lumabeam
-echo "Built dist/lumabeam, version $(cat VERSION): $(stat -c %s "$out") bytes, stored in $(stat -c %s dist/lumabeam)"
+{ cat tools/launcher.sh; xz --x86 --lzma2=preset=9e,dict=16MiB,lc=0,lp=0,pb=0 -c "$out"; } > dist/lumaport
+chmod 755 dist/lumaport
+echo "Built dist/lumaport, version $(cat VERSION): $(stat -c %s "$out") bytes, stored in $(stat -c %s dist/lumaport)"

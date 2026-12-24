@@ -1,4 +1,4 @@
-//! Settings, kept in `~/.config/lumabeam/lumabeam.toml` (Windows: `%LOCALAPPDATA%\LumaBeam`).
+//! Settings, kept in `~/.config/lumaport/lumaport.toml` (Windows: `%LOCALAPPDATA%\LumaPort`).
 
 use std::path::{Path, PathBuf};
 
@@ -58,7 +58,7 @@ impl Default for Config {
     fn default() -> Self {
         let host = gethostname::gethostname().to_string_lossy().into_owned();
         Self {
-            name: clean_name(&format!("{host} LumaBeam")).unwrap_or_else(|| "LumaBeam".into()),
+            name: clean_name(&format!("{host} LumaPort")).unwrap_or_else(|| "LumaPort".into()),
             sound: true,
             pin: false,
             fixed_ports: false,
@@ -95,6 +95,10 @@ impl Config {
             }),
             Err(_) => Config::default(),
         };
+        // The app was called LumaBeam until 2026-12-24.
+        if let Some(host) = cfg.name.strip_suffix("LumaBeam") {
+            cfg.name = format!("{host}LumaPort");
+        }
         cfg.name = clean_name(&cfg.name).unwrap_or_else(|| Config::default().name);
         cfg
     }
@@ -104,16 +108,24 @@ impl Config {
     }
 }
 
-/// LumaBeam's own folder, created if needed.
+/// Settings from when the app was called LumaBeam move along.
+fn take_over(old: &Path, new: &Path) {
+    if old.is_dir() && !new.exists() && std::fs::rename(old, new).is_ok() {
+        let _ = std::fs::rename(new.join("lumabeam.toml"), new.join("lumaport.toml"));
+    }
+}
+
+/// LumaPort's own folder, created if needed.
 pub fn dir() -> Result<PathBuf> {
     let dir = place()?;
+    take_over(&dir.with_file_name(if cfg!(windows) { "LumaBeam" } else { "lumabeam" }), &dir);
     std::fs::create_dir_all(&dir).with_context(|| dir.display().to_string())?;
     Ok(dir)
 }
 
 #[cfg(windows)]
 fn place() -> Result<PathBuf> {
-    Ok(PathBuf::from(std::env::var_os("LOCALAPPDATA").context("LOCALAPPDATA is not set")?).join("LumaBeam"))
+    Ok(PathBuf::from(std::env::var_os("LOCALAPPDATA").context("LOCALAPPDATA is not set")?).join("LumaPort"))
 }
 
 #[cfg(unix)]
@@ -122,7 +134,7 @@ fn place() -> Result<PathBuf> {
         Some(d) => PathBuf::from(d),
         None => PathBuf::from(std::env::var_os("HOME").context("HOME is not set")?).join(".config"),
     };
-    Ok(base.join("lumabeam"))
+    Ok(base.join("lumaport"))
 }
 
 /// A name that can be announced: no control characters, no leading "-" (UxPlay would take it for
@@ -142,6 +154,21 @@ pub fn clean_name(name: &str) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn lumabeams_settings_move_along() {
+        let base = std::env::temp_dir().join(format!("lumaport-move-{}", std::process::id()));
+        let (old, new) = (base.join("lumabeam"), base.join("lumaport"));
+        std::fs::create_dir_all(&old).unwrap();
+        std::fs::write(old.join("lumabeam.toml"), "name = \"Kitchen LumaBeam\"\nsound = false\n").unwrap();
+        take_over(&old, &new);
+        let cfg = Config::load(&new.join("lumaport.toml"));
+        let gone = !old.exists();
+        std::fs::remove_dir_all(&base).unwrap();
+        assert!(gone);
+        assert_eq!(cfg.name, "Kitchen LumaPort");
+        assert!(!cfg.sound);
+    }
 
     #[test]
     fn names_are_safe_to_announce() {

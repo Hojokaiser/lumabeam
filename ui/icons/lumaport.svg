@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
-  <!-- LumaBeam: the picture of a phone and a Mac is beamed up onto the big screen, in LumaCast's palette. -->
+  <!-- LumaPort: the picture of a phone and a Mac is beamed up onto the big screen, in LumaCast's palette. -->
   <defs>
     <linearGradient id="beam" gradientUnits="userSpaceOnUse" x1="64" y1="56" x2="64" y2="114">
       <stop offset="0" stop-color="#FFF3C4"/>

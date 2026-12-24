@@ -31,7 +31,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "lumabeam-setup"
+name = "lumaport-setup"
 version = "0.1.0"
 dependencies = [
  "miniz_oxide",

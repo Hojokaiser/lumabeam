@@ -1,13 +1,13 @@
 [package]
-name = "lumabeam-setup"
-description = "Windows installer for LumaBeam: per-user install, Start menu entry, uninstaller"
+name = "lumaport-setup"
+description = "Windows installer for LumaPort: per-user install, Start menu entry, uninstaller"
 version = "0.1.0"
 edition = "2021"
 rust-version = "1.82"
 license = "GPL-3.0-or-later"
 
 [[bin]]
-name = "lumabeam-setup"
+name = "lumaport-setup"
 path = "src/main.rs"
 
 [target.'cfg(windows)'.dependencies]

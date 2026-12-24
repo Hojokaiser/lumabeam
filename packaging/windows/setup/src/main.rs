@@ -1,19 +1,19 @@
-//! LumaBeam Setup for Windows: a standard install without an installer tool.
+//! LumaPort Setup for Windows: a standard install without an installer tool.
 //!
-//! * Installs for the current user into `%LOCALAPPDATA%\Programs\LumaBeam`; no administrator
+//! * Installs for the current user into `%LOCALAPPDATA%\Programs\LumaPort`; no administrator
 //!   rights are needed.
-//! * Adds LumaBeam to the Start menu and to Settings > Apps > Installed apps, with an uninstaller
+//! * Adds LumaPort to the Start menu and to Settings > Apps > Installed apps, with an uninstaller
 //!   (a copy of this program, `uninstall.exe`).
-//! * The LumaBeam program is packed inside, deflate-compressed (see build.rs).
+//! * The LumaPort program is packed inside, deflate-compressed (see build.rs).
 //!
-//! `lumabeam-setup.exe /uninstall` (or `uninstall.exe`) removes it again, with the UxPlay that
-//! LumaBeam downloaded. Settings in `%LOCALAPPDATA%\LumaBeam` are kept.
+//! `lumaport-setup.exe /uninstall` (or `uninstall.exe`) removes it again, with the UxPlay that
+//! LumaPort downloaded. Settings in `%LOCALAPPDATA%\LumaPort` are kept.
 
 #![cfg_attr(windows, windows_subsystem = "windows")]
 
 #[cfg(not(windows))]
 fn main() {
-    eprintln!("LumaBeam Setup is for Windows.");
+    eprintln!("LumaPort Setup is for Windows.");
 }
 
 #[cfg(windows)]
@@ -38,9 +38,9 @@ mod windows_setup {
     };
 
     const VERSION: &str = include_str!("../../../../VERSION");
-    const PROGRAM: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/lumabeam.exe.deflate"));
-    const UNINSTALL_KEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\LumaBeam";
-    const TITLE: &str = "LumaBeam Setup";
+    const PROGRAM: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/lumaport.exe.deflate"));
+    const UNINSTALL_KEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\LumaPort";
+    const TITLE: &str = "LumaPort Setup";
     const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
     pub fn main() {
@@ -64,7 +64,7 @@ mod windows_setup {
     fn install(dir: &Path) -> Result<(), String> {
         let version = VERSION.trim();
         let question = format!(
-            "Install LumaBeam {version} for this Windows user?\n\nIt goes to {}, with an entry in the Start menu. \
+            "Install LumaPort {version} for this Windows user?\n\nIt goes to {}, with an entry in the Start menu. \
              No administrator rights are needed.",
             dir.display()
         );
@@ -73,39 +73,39 @@ mod windows_setup {
         }
         std::fs::create_dir_all(dir).map_err(|e| format!("Couldn't create {}: {e}", dir.display()))?;
         let program = miniz_oxide::inflate::decompress_to_vec(PROGRAM).map_err(|_| "This setup file is damaged.".to_string())?;
-        let exe = dir.join("lumabeam.exe");
-        std::fs::write(&exe, &program).map_err(|e| format!("Couldn't write {}: {e}\n\nIf LumaBeam is open, close it and try again.", exe.display()))?;
+        let exe = dir.join("lumaport.exe");
+        std::fs::write(&exe, &program).map_err(|e| format!("Couldn't write {}: {e}\n\nIf LumaPort is open, close it and try again.", exe.display()))?;
         let uninstaller = dir.join("uninstall.exe");
         let me = std::env::current_exe().map_err(|e| e.to_string())?;
         if me != uninstaller {
             std::fs::copy(&me, &uninstaller).map_err(|e| format!("Couldn't write {}: {e}", uninstaller.display()))?;
         }
         if let Some(link) = start_menu_link() {
-            shortcut(&link, &exe, dir).map_err(|e| format!("Couldn't add LumaBeam to the Start menu: {e}"))?;
+            shortcut(&link, &exe, dir).map_err(|e| format!("Couldn't add LumaPort to the Start menu: {e}"))?;
         }
         register(dir, &exe, &uninstaller, version, program.len())?;
-        if ask("LumaBeam is installed. Start it now?") {
+        if ask("LumaPort is installed. Start it now?") {
             let _ = std::process::Command::new(&exe).current_dir(dir).spawn();
         }
         Ok(())
     }
 
     fn remove(dir: &Path) -> Result<(), String> {
-        if !ask("Remove LumaBeam from this PC?\n\nThe UxPlay it downloaded goes too. Your settings and Apple's Bonjour are kept.") {
+        if !ask("Remove LumaPort from this PC?\n\nThe UxPlay it downloaded goes too. Your settings and Apple's Bonjour are kept.") {
             return Ok(());
         }
-        let exe = dir.join("lumabeam.exe");
+        let exe = dir.join("lumaport.exe");
         if exe.exists() {
-            std::fs::remove_file(&exe).map_err(|_| "LumaBeam is still open. Close it and try again.".to_string())?;
+            std::fs::remove_file(&exe).map_err(|_| "LumaPort is still open. Close it and try again.".to_string())?;
         }
         if let Some(link) = start_menu_link() {
             let _ = std::fs::remove_file(link);
         }
-        // SAFETY: deletes only LumaBeam's own key under the current user.
+        // SAFETY: deletes only LumaPort's own key under the current user.
         let _ = unsafe { RegDeleteTreeW(HKEY_CURRENT_USER, &HSTRING::from(UNINSTALL_KEY)) };
-        // dir is ...\Programs\LumaBeam; what LumaBeam downloaded is in ...\LumaBeam.
+        // dir is ...\Programs\LumaPort; what LumaPort downloaded is in ...\LumaPort.
         if let Some(local) = std::env::var_os("LOCALAPPDATA") {
-            if let Ok(entries) = std::fs::read_dir(PathBuf::from(local).join("LumaBeam")) {
+            if let Ok(entries) = std::fs::read_dir(PathBuf::from(local).join("LumaPort")) {
                 for e in entries.flatten().filter(|e| e.file_name().to_string_lossy().starts_with("uxplay-")) {
                     let _ = std::fs::remove_dir_all(e.path());
                 }
@@ -114,17 +114,17 @@ mod windows_setup {
         // This program runs from the folder, so the folder goes a moment after it closes.
         let script = format!("ping -n 3 127.0.0.1 >nul & rmdir /s /q \"{}\"", dir.display());
         let _ = std::process::Command::new("cmd.exe").args(["/c", &script]).creation_flags(CREATE_NO_WINDOW).spawn();
-        message("LumaBeam is removed.", MB_OK | MB_ICONINFORMATION);
+        message("LumaPort is removed.", MB_OK | MB_ICONINFORMATION);
         Ok(())
     }
 
     fn install_dir() -> Option<PathBuf> {
-        Some(PathBuf::from(std::env::var_os("LOCALAPPDATA")?).join("Programs").join("LumaBeam"))
+        Some(PathBuf::from(std::env::var_os("LOCALAPPDATA")?).join("Programs").join("LumaPort"))
     }
 
     fn start_menu_link() -> Option<PathBuf> {
         let appdata = PathBuf::from(std::env::var_os("APPDATA")?);
-        Some(appdata.join(r"Microsoft\Windows\Start Menu\Programs\LumaBeam.lnk"))
+        Some(appdata.join(r"Microsoft\Windows\Start Menu\Programs\LumaPort.lnk"))
     }
 
     fn shortcut(link: &Path, exe: &Path, dir: &Path) -> windows::core::Result<()> {
@@ -142,13 +142,13 @@ mod windows_setup {
     /// Settings > Apps > Installed apps.
     fn register(dir: &Path, exe: &Path, uninstaller: &Path, version: &str, size: usize) -> Result<(), String> {
         let text = [
-            ("DisplayName", "LumaBeam".to_string()),
+            ("DisplayName", "LumaPort".to_string()),
             ("DisplayVersion", version.to_string()),
-            ("Publisher", "LumaBeam".to_string()),
+            ("Publisher", "LumaPort".to_string()),
             ("DisplayIcon", exe.display().to_string()),
             ("InstallLocation", dir.display().to_string()),
             ("UninstallString", format!("\"{}\" /uninstall", uninstaller.display())),
-            ("URLInfoAbout", "https://github.com/Hojokaiser/lumabeam".to_string()),
+            ("URLInfoAbout", "https://github.com/Hojokaiser/lumaport".to_string()),
         ];
         for (name, value) in text {
             let data: Vec<u16> = value.encode_utf16().chain([0]).collect();
@@ -167,7 +167,7 @@ mod windows_setup {
         if rc == ERROR_SUCCESS {
             Ok(())
         } else {
-            Err(format!("Couldn't register LumaBeam with Windows ({})", rc.0))
+            Err(format!("Couldn't register LumaPort with Windows ({})", rc.0))
         }
     }
 

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.hojokaiser.LumaPort</id>
+  <name>LumaPort</name>
+  <summary>Beam your iPhone, iPad or Mac onto the screen</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  <developer id="io.github.hojokaiser"><name>Hojokaiser</name></developer>
+  <description>
+    <p>LumaPort shows the screen of an iPhone, iPad or Mac on your Linux PC. It is a simple window for UxPlay, a separate program that does the receiving. If UxPlay is missing, LumaPort explains what it is and, if you agree, your system installs it.</p>
+    <p>Compatible with AirPlay. AirPlay, iPhone, iPad and Mac are trademarks of Apple Inc. LumaPort is not affiliated with or endorsed by Apple.</p>
+  </description>
+  <launchable type="desktop-id">io.github.hojokaiser.LumaPort.desktop</launchable>
+  <url type="homepage">https://github.com/Hojokaiser/lumaport</url>
+  <url type="bugtracker">https://github.com/Hojokaiser/lumaport/issues</url>
+  <screenshots>
+    <screenshot type="default"><image>https://raw.githubusercontent.com/Hojokaiser/lumaport/main/docs/lumaport.png</image></screenshot>
+  </screenshots>
+  <content_rating type="oars-1.1"/>
+  <releases><release version="@VERSION@" date="@DATE@"/></releases>
+</component>

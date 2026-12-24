@@ -1,4 +1,4 @@
-//! LumaBeam: shows an iPhone, iPad or Mac screen on this PC.
+//! LumaPort: shows an iPhone, iPad or Mac screen on this PC.
 //!
 //! LumaCast's window on top of UxPlay, which does the receiving as a separate program.
 #![cfg_attr(windows, windows_subsystem = "windows")]
@@ -63,7 +63,7 @@ impl Controller {
         for effect in effects {
             match effect {
                 Effect::Save => {
-                    if let Err(e) = self.state.borrow().cfg.save(&self.dir.join("lumabeam.toml")) {
+                    if let Err(e) = self.state.borrow().cfg.save(&self.dir.join("lumaport.toml")) {
                         eprintln!("couldn't save the settings: {e:#}");
                     }
                 }
@@ -270,10 +270,10 @@ fn wire(window: &AppWindow, controller: &Rc<Controller>) {
 /// The installed file is compressed and unpacks itself into memory (tools/launcher.sh).
 /// Once running, the unpacked copy isn't needed any more.
 fn remove_unpacked_copy() {
-    if std::env::var_os("LUMABEAM_UNPACKED").is_none() {
+    if std::env::var_os("LUMAPORT_UNPACKED").is_none() {
         return;
     }
-    std::env::remove_var("LUMABEAM_UNPACKED");
+    std::env::remove_var("LUMAPORT_UNPACKED");
     if let Ok(exe) = std::env::current_exe() {
         let _ = std::fs::remove_file(&exe);
         if let Some(dir) = exe.parent() {
@@ -285,7 +285,7 @@ fn remove_unpacked_copy() {
 fn main() -> Result<()> {
     remove_unpacked_copy();
     if std::env::args().any(|a| a == "--version") {
-        println!("LumaBeam {}", VERSION.trim());
+        println!("LumaPort {}", VERSION.trim());
         return Ok(());
     }
     let dir = config::dir()?;
@@ -293,13 +293,13 @@ fn main() -> Result<()> {
     if let Err(e) = windows::write_licenses(&dir) {
         eprintln!("couldn't write the license texts: {e}");
     }
-    let cfg = Config::load(&dir.join("lumabeam.toml"));
+    let cfg = Config::load(&dir.join("lumaport.toml"));
     let fullscreen = cfg.window_fullscreen;
 
     let window = AppWindow::new()?;
-    // Ties the window to lumabeam.desktop (name and icon); needs the window system, so after it.
+    // Ties the window to lumaport.desktop (name and icon); needs the window system, so after it.
     #[cfg(unix)]
-    slint::set_xdg_app_id(std::env::var("FLATPAK_ID").unwrap_or_else(|_| "lumabeam".into()))?;
+    slint::set_xdg_app_id(std::env::var("FLATPAK_ID").unwrap_or_else(|_| "lumaport".into()))?;
     window.set_corner_text(VERSION.trim().into());
     let controller = Rc::new(Controller {
         window: window.clone_strong(),
@@ -334,7 +334,7 @@ fn main() -> Result<()> {
         window.window().set_fullscreen(true);
     }
     #[cfg(feature = "screenshots")]
-    if let Some(dir) = std::env::var_os("LUMABEAM_SCREENSHOTS") {
+    if let Some(dir) = std::env::var_os("LUMAPORT_SCREENSHOTS") {
         tour::start(controller.clone(), PathBuf::from(dir));
     }
     slint::run_event_loop()?;
