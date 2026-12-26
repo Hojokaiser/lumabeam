@@ -65,6 +65,8 @@ export component AppWindow inherits Window {
     callback disconnect();
     callback fix();
     callback open-sister();
+    callback open-coffee();
+    callback open-download();
     callback answer(bool);
     callback row-clicked(int);
     callback option-clicked(int, int);
@@ -143,6 +145,8 @@ export component AppWindow inherits Window {
             fullscreen => { root.key("fullscreen"); }
             fix => { root.fix(); }
             open-sister => { root.open-sister(); }
+            open-coffee => { root.open-coffee(); }
+            open-download => { root.open-download(); }
             answer(agree) => { root.answer(agree); }
             row-clicked(i) => { root.row-clicked(i); }
             option-clicked(i, j) => { root.option-clicked(i, j); }

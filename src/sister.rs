@@ -1,9 +1,12 @@
-//! LumaCast, the sister app for Android, Windows and Linux devices.
+//! What LumaPort opens: LumaCast, the sister app for Android, Windows and Linux devices, and web pages.
 
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
 const PAGE: &str = "https://github.com/Hojokaiser/lumacast/releases/latest";
+/// Sections of LumaPort's web page, docs/index.html.
+pub const COFFEE: &str = "https://hojokaiser.github.io/lumaport/#coffee";
+pub const DOWNLOAD: &str = "https://hojokaiser.github.io/lumaport/#download";
 
 /// Opens LumaCast: the installed Flatpak, or an AppImage beside this one. Without either, its
 /// download page. Takes a moment, so not for the UI thread.
@@ -17,13 +20,19 @@ pub fn open() {
     } else if let Some(file) = std::env::var_os("APPIMAGE").and_then(|me| beside(Path::new(&me), ".AppImage")) {
         host(file)
     } else {
-        let mut cmd = host("xdg-open");
-        cmd.arg(PAGE);
-        cmd
+        return browse(PAGE);
     };
     // Waiting for it keeps no zombie; it goes on when this app closes.
     if let Err(e) = cmd.stdin(Stdio::null()).status() {
         eprintln!("couldn't open LumaCast: {e}");
+    }
+}
+
+/// Opens a web page in the user's browser. Takes a moment, so not for the UI thread.
+#[cfg(unix)]
+pub fn browse(page: &str) {
+    if let Err(e) = host("xdg-open").arg(page).stdin(Stdio::null()).status() {
+        eprintln!("couldn't open {page}: {e}");
     }
 }
 
@@ -50,15 +59,19 @@ pub fn open() {
     let file = installed
         .filter(|exe| exe.is_file())
         .or_else(|| std::env::current_exe().ok().and_then(|me| beside(&me, ".exe")));
-    let result = match file {
-        Some(file) => Command::new(file).stdin(Stdio::null()).spawn(),
-        None => {
-            let root = std::env::var_os("SystemRoot").unwrap_or_else(|| r"C:\Windows".into());
-            Command::new(Path::new(&root).join("explorer.exe")).arg(PAGE).spawn()
-        }
-    };
-    if let Err(e) = result {
+    let Some(file) = file else { return browse(PAGE) };
+    if let Err(e) = Command::new(file).stdin(Stdio::null()).spawn() {
         eprintln!("couldn't open LumaCast: {e}");
+    }
+}
+
+/// Opens a web page in the user's browser.
+#[cfg(windows)]
+pub fn browse(page: &str) {
+    let root = std::env::var_os("SystemRoot").unwrap_or_else(|| r"C:\Windows".into());
+    let rundll = Path::new(&root).join(r"System32\rundll32.exe");
+    if let Err(e) = Command::new(rundll).args(["url.dll,FileProtocolHandler", page]).spawn() {
+        eprintln!("couldn't open {page}: {e}");
     }
 }
 

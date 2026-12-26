@@ -73,6 +73,8 @@ impl Controller {
                 Effect::FocusMain => self.window.invoke_focus_main(),
                 Effect::SetFullscreen(on) => self.window.window().set_fullscreen(on),
                 Effect::OpenSister => drop(std::thread::spawn(sister::open)),
+                Effect::OpenCoffee => drop(std::thread::spawn(|| sister::browse(sister::COFFEE))),
+                Effect::OpenDownload => drop(std::thread::spawn(|| sister::browse(sister::DOWNLOAD))),
             }
         }
         self.render();
@@ -252,6 +254,8 @@ fn wire(window: &AppWindow, controller: &Rc<Controller>) {
     on!(on_disconnect, |c| c.apply(|s| s.disconnect()));
     on!(on_fix, |c| c.apply(|s| s.fix()));
     on!(on_open_sister, |c| c.apply(|_| vec![Effect::OpenSister]));
+    on!(on_open_coffee, |c| c.apply(|_| vec![Effect::OpenCoffee]));
+    on!(on_open_download, |c| c.apply(|_| vec![Effect::OpenDownload]));
     on!(on_answer, |c, agree| c.apply(|s| s.answer(agree)));
     on!(on_show_about, |c, open| c.apply(|s| {
         s.about = open;

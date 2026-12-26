@@ -892,6 +892,49 @@ component SisterLink inherits Rectangle {
     }
 }
 
+// A line in the corner that opens something.
+component CornerLink inherits Rectangle {
+    in property <image> icon;
+    in property <string> text;
+    in property <bool> focused;
+    callback clicked();
+    in property <bool> quiet;
+    property <color> base: root.quiet ? Theme.muted : Theme.accent;
+    property <color> tint: touch.has-hover ? root.base.brighter(25%) : root.base;
+    width: line.preferred-width;
+    height: 2.6rem;
+    border-radius: self.height / 2;
+    border-width: root.focused ? 0.2rem : 0;
+    border-color: Theme.accent;
+    line := HorizontalLayout {
+        padding-left: 0.8rem;
+        padding-right: 0.8rem;
+        spacing: 0.5rem;
+        VerticalLayout {
+            alignment: center;
+            Image {
+                source: root.icon;
+                width: 1.5rem;
+                height: 1.5rem;
+                colorize: root.tint;
+            }
+        }
+        Text {
+            text: root.text;
+            color: root.tint;
+            font-size: 1.1rem;
+            font-weight: 600;
+            vertical-alignment: center;
+        }
+    }
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => {
+            root.clicked();
+        }
+    }
+}
+
 export component OnePage inherits Rectangle {
     in property <string> name;
     in property <string> status;
@@ -909,7 +952,7 @@ export component OnePage inherits Rectangle {
     in property <[SettingRow]> terms;
     callback answer(bool);
     in property <bool> editing;
-    // 0 readiness bar, 1 name, 2 the panel's tab, 3 the fix button (remote focus while the panel is closed)
+    // 0 readiness bar, 1 name, 2 the panel's tab, 3 the fix button, 4 LumaCast, 5 coffee, 6 download (remote focus while the panel is closed)
     in property <int> remote-focus;
     in property <bool> panel-open;
     in property <[SettingRow]> rows;
@@ -929,6 +972,8 @@ export component OnePage inherits Rectangle {
     callback toggle-hardware();
     callback show-about(bool);
     callback open-sister();
+    callback open-coffee();
+    callback open-download();
     callback fullscreen();
     callback row-clicked(int);
     callback option-clicked(int, int);
@@ -1059,40 +1104,62 @@ export component OnePage inherits Rectangle {
             }
         }
 
+        CornerLink {
+            x: 1.4rem;
+            y: root.height - self.height - 1.6rem;
+            icon: @image-url("icons/info.svg");
+            text: "v" + root.version;
+            quiet: true;
+            clicked => {
+                root.show-about(true);
+            }
+        }
+
+        // Scan it or click it: the web page's part with the coffee, next to the downloads.
         Rectangle {
-            x: 2.2rem;
-            y: root.height - self.height - 1.8rem;
+            x: parent.width - self.width - 2rem;
+            y: root.height - self.height - 1.6rem;
             width: corner.preferred-width;
-            height: 2rem;
+            height: 10rem;
             corner := HorizontalLayout {
-                spacing: 0.5rem;
-                Text {
-                    text: "v" + root.version;
-                    color: Theme.muted;
-                    font-size: 1.1rem;
-                    vertical-alignment: center;
-                }
+                spacing: 0.4rem;
                 VerticalLayout {
-                    alignment: center;
-                    Image {
-                        source: @image-url("icons/info.svg");
-                        width: 1.3rem;
-                        height: 1.3rem;
-                        colorize: Theme.muted;
+                    alignment: end;
+                    CornerLink {
+                        icon: @image-url("icons/coffee.svg");
+                        text: "Buy me a coffee";
+                        focused: root.remote-focus == 5 && !root.panel-open;
+                        clicked => {
+                            root.open-coffee();
+                        }
+                    }
+                    CornerLink {
+                        icon: @image-url("icons/download.svg");
+                        text: "Download";
+                        focused: root.remote-focus == 6 && !root.panel-open;
+                        clicked => {
+                            root.open-download();
+                        }
                     }
                 }
-            }
-            TouchArea {
-                mouse-cursor: pointer;
-                clicked => {
-                    root.show-about(true);
+                Image {
+                    source: @image-url("icons/qr.svg");
+                    width: 10rem;
+                    height: 10rem;
+                    image-rendering: pixelated;
+                    TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => {
+                            root.open-coffee();
+                        }
+                    }
                 }
             }
         }
 
         if root.can-fullscreen: Rectangle {
             x: parent.width - self.width - 2rem;
-            y: root.height - self.height - 1.6rem;
+            y: root.height - self.height - 12.6rem;
             width: 4rem;
             height: 4rem;
             border-radius: 0.9rem;

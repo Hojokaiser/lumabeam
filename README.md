@@ -11,6 +11,8 @@ Android phone or Windows PC? That's what [LumaCast](https://github.com/Hojokaise
 
 ![LumaPort's window: the name to choose on your iPhone or Mac, and how to connect](docs/lumaport.png)
 
+LumaPort is free. If it's useful to you, you can [buy me a coffee](https://paypal.me/hojokaiser).
+
 ## Install
 
 For 64-bit PCs. Download one of these from [Releases](https://github.com/Hojokaiser/lumaport/releases/latest); no commands needed:

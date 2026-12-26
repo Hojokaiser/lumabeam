@@ -1,6 +1,6 @@
 # LumaPort privacy policy
 
-Last updated: 24 December 2026
+Last updated: 26 December 2026
 
 LumaPort does not collect, sell or share personal data. It has no accounts, ads, analytics or crash
 reporting, and it sends nothing to the developer.
@@ -18,5 +18,8 @@ internet connections by itself.
 
 **What stays on your PC.** LumaPort saves its settings, UxPlay's key and the devices that used a PIN.
 Deleting LumaPort's settings folder removes them.
+
+**Links.** The links in LumaPort's window open web pages in your browser, and only when you choose them. There, the
+privacy rules of GitHub or PayPal apply.
 
 **Contact.** Questions: open an issue in the [LumaPort repository](https://github.com/Hojokaiser/lumaport/issues).

@@ -27,6 +27,8 @@ pub enum Focus {
     Fix = 3,
     /// The line that opens LumaCast.
     Sister,
+    Coffee,
+    Download,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -51,6 +53,10 @@ pub enum Effect {
     SetFullscreen(bool),
     /// Open LumaCast.
     OpenSister,
+    /// Open the web page where one can buy the maker a coffee.
+    OpenCoffee,
+    /// Open the web page's downloads.
+    OpenDownload,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -596,12 +602,16 @@ impl UiState {
     fn page_key(&mut self, key: Key) -> Vec<Effect> {
         let fix = !self.fix_text().is_empty();
         match (key, self.focus) {
+            (Key::Up, Focus::Download) => self.focus = Focus::Coffee,
+            (Key::Up, Focus::Coffee) => self.focus = Focus::Sister,
             (Key::Up, Focus::Sister) if fix => self.focus = Focus::Fix,
             (Key::Up, Focus::Fix | Focus::Sister) => self.focus = Focus::Name,
             (Key::Up, _) => self.focus = if self.focus == Focus::Name { Focus::Bar } else { Focus::Name },
             (Key::Down, Focus::Bar) => self.focus = Focus::Name,
             (Key::Down, Focus::Name) if fix => self.focus = Focus::Fix,
             (Key::Down, Focus::Name | Focus::Fix) => self.focus = Focus::Sister,
+            (Key::Down, Focus::Sister) => self.focus = Focus::Coffee,
+            (Key::Down, Focus::Coffee) => self.focus = Focus::Download,
             (Key::Right, Focus::Panel) => return self.open_settings(),
             (Key::Right, _) => self.focus = Focus::Panel,
             (Key::Left, Focus::Panel) => self.focus = Focus::Name,
@@ -610,6 +620,8 @@ impl UiState {
             (Key::Enter, Focus::Panel) => return self.open_settings(),
             (Key::Enter, Focus::Fix) => return self.fix(),
             (Key::Enter, Focus::Sister) => return vec![Effect::OpenSister],
+            (Key::Enter, Focus::Coffee) => return vec![Effect::OpenCoffee],
+            (Key::Enter, Focus::Download) => return vec![Effect::OpenDownload],
             (Key::Back, _) if self.cfg.window_fullscreen => {
                 self.cfg.window_fullscreen = false;
                 return vec![Effect::Save, Effect::SetFullscreen(false)];
@@ -728,6 +740,21 @@ mod tests {
         assert_eq!(seen.len(), s.rows().iter().filter(|r| r.id != RowId::None).count());
         s.key(Key::Right); // text size, the last row
         assert_eq!(s.cfg.text_size, TextSize::Large);
+    }
+
+    #[test]
+    fn the_keyboard_reaches_the_links_in_the_corner() {
+        let mut s = UiState::new(Config::default());
+        s.receiver = Receiver::Ready;
+        s.focus = Focus::Sister;
+        s.key(Key::Down);
+        assert_eq!(s.key(Key::Enter), vec![Effect::OpenCoffee]);
+        s.key(Key::Down);
+        assert_eq!(s.key(Key::Enter), vec![Effect::OpenDownload]);
+        s.key(Key::Up);
+        assert_eq!(s.focus, Focus::Coffee);
+        s.key(Key::Up);
+        assert_eq!(s.focus, Focus::Sister);
     }
 
     #[test]
