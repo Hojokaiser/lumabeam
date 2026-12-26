@@ -1,5 +1,8 @@
 /target
 /dist
 
+# Minor folders: packages, build tools and caches
+/LumaPort-*/
+
 # Keys: never commit these
 *.pem

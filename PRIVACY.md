@@ -5,7 +5,7 @@ Last updated: 24 December 2026
 LumaPort does not collect, sell or share personal data. It has no accounts, ads, analytics or crash
 reporting, and it sends nothing to the developer.
 
-**Beaming.** Picture and sound from your device go straight to UxPlay, a separate program on your PC, over
+**Receiving.** Picture and sound from your device go straight to UxPlay, a separate program on your PC, over
 your local network. LumaPort does not record them.
 
 **What other devices nearby can see.** So that they can find it, the PC's LumaPort name and network

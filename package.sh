@@ -8,7 +8,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 id=io.github.hojokaiser.LumaPort
 version=$(cat VERSION)
-tools=$HOME/.cache/lumacast-build/appimage-tools
+tools=$(dirname "$PWD")/LumaCast/LumaCast-Build/appimage-tools
 appimagetool=${APPIMAGETOOL:-$tools/appimagetool}
 runtime=${APPIMAGE_RUNTIME:-$tools/runtime-x86_64}
 work=$(mktemp -d)
@@ -40,7 +40,7 @@ flatpak build-bundle --runtime-repo=https://dl.flathub.org/repo/flathub.flatpakr
 
 # ---- AppImage
 app=$work/AppDir
-install -Dm755 "${PROGRAM:-$HOME/.cache/lumabeam-build/release/lumaport}" "$app/AppRun"
+install -Dm755 "${PROGRAM:-$PWD/LumaPort-Build/release/lumaport}" "$app/AppRun"
 install -m644 ui/icons/lumaport.svg packaging/lumaport.desktop "$app/"
 licenses "$app/usr/share/licenses/lumaport"
 ARCH=x86_64 "$appimagetool" --appimage-extract-and-run --no-appstream --comp zstd \

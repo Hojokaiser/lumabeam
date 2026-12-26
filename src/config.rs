@@ -1,4 +1,5 @@
-//! Settings, kept in `~/.config/lumaport/lumaport.toml` (Windows: `%LOCALAPPDATA%\LumaPort`).
+//! Settings, kept in `~/.config/lumaport/lumaport.toml` (Windows: `%LOCALAPPDATA%\LumaPort`,
+//! or inside the app's own folder in the PortableApps.com version).
 
 use std::path::{Path, PathBuf};
 
@@ -123,8 +124,22 @@ pub fn dir() -> Result<PathBuf> {
     Ok(dir)
 }
 
+/// The `LumaPortPortable` folder, if this is the PortableApps.com version: nothing is kept outside it.
+pub fn portable() -> Option<PathBuf> {
+    portable_root(&std::env::current_exe().ok()?)
+}
+
+/// `<root>/App/LumaPort/lumaport.exe` with `<root>/App/AppInfo/appinfo.ini` gives `<root>`.
+fn portable_root(exe: &Path) -> Option<PathBuf> {
+    let app = exe.parent()?.parent()?;
+    (app.file_name()? == "App" && app.join("AppInfo").join("appinfo.ini").is_file()).then(|| app.parent().map(Path::to_owned))?
+}
+
 #[cfg(windows)]
 fn place() -> Result<PathBuf> {
+    if let Some(root) = portable() {
+        return Ok(root.join("Data").join("settings"));
+    }
     Ok(PathBuf::from(std::env::var_os("LOCALAPPDATA").context("LOCALAPPDATA is not set")?).join("LumaPort"))
 }
 
@@ -168,6 +183,20 @@ mod tests {
         assert!(gone);
         assert_eq!(cfg.name, "Kitchen LumaPort");
         assert!(!cfg.sound);
+    }
+
+    #[test]
+    fn only_the_portable_folder_counts_as_portable() {
+        let root = std::env::temp_dir().join(format!("lumaport-portable-{}", std::process::id()));
+        let exe = root.join("App").join("LumaPort").join("lumaport.exe");
+        std::fs::create_dir_all(root.join("App").join("AppInfo")).unwrap();
+        let without = portable_root(&exe);
+        std::fs::write(root.join("App").join("AppInfo").join("appinfo.ini"), "").unwrap();
+        let with = portable_root(&exe);
+        std::fs::remove_dir_all(&root).unwrap();
+        assert_eq!(without, None);
+        assert_eq!(with, Some(root));
+        assert_eq!(portable_root(Path::new("lumaport.exe")), None);
     }
 
     #[test]

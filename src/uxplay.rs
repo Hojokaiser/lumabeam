@@ -248,6 +248,10 @@ impl Running {
         cmd.args(args).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped());
         if cfg!(windows) {
             cmd.current_dir(dir);
+            if crate::config::portable().is_some() {
+                // GStreamer's list of its plugins would otherwise stay behind on the PC.
+                cmd.env("GST_REGISTRY", dir.join("gstreamer-registry.bin"));
+            }
         }
         #[cfg(unix)]
         let parent = std::process::id();

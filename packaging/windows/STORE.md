@@ -7,7 +7,7 @@ The Store wants needed programs named at the very start of the description (poli
 LumaPort needs two other programs: UxPlay (free, GPL) and Apple's Bonjour. They are not part of LumaPort. If they
 are missing, it explains them and installs them only if you agree.
 
-Shows the screen of your iPhone, iPad or Mac on this PC. Choose the PC's name under Control Center > Screen
+LumaPort: a wireless port for your screen. Shows your iPhone, iPad or Mac on this PC. Choose the PC's name under Control Center > Screen
 Mirroring, and the picture opens in its own window. Copy-protected video, such as Netflix, can't be shown.
 
 Compatible with AirPlay. AirPlay, iPhone, iPad and Mac are trademarks of Apple Inc. LumaPort is not affiliated with or

@@ -194,7 +194,7 @@ impl UiState {
             }
             Event::PictureEnded => self.picture = false,
             Event::Disconnected => {
-                self.end_beam("Beam ended");
+                self.end_beam("Disconnected");
                 if std::mem::take(&mut self.restart_due) {
                     return vec![Effect::Restart];
                 }
@@ -256,7 +256,7 @@ impl UiState {
             Receiver::Installing => ("Installing UxPlay…".into(), false),
             Receiver::Missing => ("UxPlay is needed to receive, and isn't installed yet".into(), true),
             Receiver::Ready if on.is_empty() => ("Not connected to a network".into(), true),
-            Receiver::Ready => (format!("Ready to beam{on}"), false),
+            Receiver::Ready => (format!("Ready to receive{on}"), false),
             Receiver::Failed(_) => ("Can't receive right now".into(), true),
         }
     }
@@ -420,7 +420,9 @@ impl UiState {
             Row::kv("Made with", "Slint, and the Inter font (SIL Open Font License)."),
             Row::kv(
                 "License",
-                if on_windows() {
+                if crate::config::portable().is_some() {
+                    r"GNU GPL version 3 or later. No warranty. All license texts: Data\settings\licenses.txt in the LumaPortPortable folder"
+                } else if on_windows() {
                     r"GNU GPL version 3 or later. No warranty. All license texts: %LOCALAPPDATA%\LumaPort\licenses.txt"
                 } else {
                     "GNU GPL version 3 or later. No warranty."
@@ -654,7 +656,7 @@ mod tests {
         s.event(Event::Picture);
         assert_eq!(s.screen, Screen::Beaming);
         s.event(Event::Disconnected);
-        assert_eq!((s.screen, s.notice.as_str()), (Screen::Ready, "Beam ended"));
+        assert_eq!((s.screen, s.notice.as_str()), (Screen::Ready, "Disconnected"));
     }
 
     #[test]

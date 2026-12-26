@@ -1,6 +1,6 @@
 # LumaPort
 
-**Beam your iPhone, iPad or Mac onto your PC's screen.** For Linux, and as a test version for Windows. The sister app of [LumaCast](https://github.com/Hojokaiser/lumacast), with the same window. LumaCast receives from Android phones and Windows PCs (Miracast); LumaPort receives from Apple devices.
+**LumaPort: a wireless port for your screen.** Shows your iPhone, iPad or Mac on your PC. For Linux, and as a test version for Windows. The sister app of [LumaCast](https://github.com/Hojokaiser/lumacast), with the same window. LumaCast receives from Android phones and Windows PCs (Miracast); LumaPort receives from Apple devices.
 
 LumaPort is compatible with AirPlay. The receiving is done by [UxPlay](https://github.com/FDH2/UxPlay), a
 separate free program that LumaPort starts, sets up and follows, so no terminal is needed.
@@ -19,7 +19,7 @@ For 64-bit PCs. Download one of these from [Releases](https://github.com/Hojokai
 **Windows 10 and 11: test version.** It has not run on a real Windows PC yet; please report how it goes.
 
 - **`-windows-setup.exe`**: the normal installation, for your user only. Adds LumaPort to the Start menu; remove it in Windows' settings.
-- **`-windows-portable.exe`**: one file, nothing to install.
+- **`LumaPortPortable_….paf.exe`**: in [PortableApps.com](https://portableapps.com) format. Keeps its settings and UxPlay in its own folder. Apple's Bonjour, which UxPlay needs, is still installed in Windows.
 
 The files are not signed, so Windows may warn: **More info › Run anyway**. If the firewall asks about `uxplay.exe`, allow it on private networks.
 

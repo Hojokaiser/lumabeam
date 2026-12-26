@@ -14,4 +14,6 @@ case " $* " in
         fi
     done ;;
 esac
-exec "$@"
+# The program shouldn't name this PC's folders.
+here=$(dirname "$(dirname "$0")")
+exec "$@" --remap-path-prefix="$(dirname "$here")=/build"

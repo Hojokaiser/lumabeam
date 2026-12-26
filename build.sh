@@ -16,8 +16,8 @@ if command -v cargo > /dev/null; then
     bash -c "$steps"
     out=${CARGO_TARGET_DIR:-target}/release/lumaport
 else
-    cache=$HOME/.cache/lumacast-build
-    target=$HOME/.cache/lumabeam-build
+    cache=$(dirname "$PWD")/LumaCast/LumaCast-Build
+    target=$PWD/LumaPort-Build
     mkdir -p "$target"
     flatpak run --user --filesystem="$here" --filesystem="$cache" --filesystem="$target" \
         --env=FLATPAK_ENABLE_SDK_EXT=rust-stable --command=bash org.freedesktop.Sdk//25.08 -c "

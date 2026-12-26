@@ -18,7 +18,7 @@ use windows_sys::Win32::System::JobObjects::{
 
 const URL: &str = "https://github.com/mbologna/uxplay-windows/releases/download/v1.0.3%2Bup1.73.7/uxplay-windows.zip";
 const SHA256: &str = "4ad8d1d772687fcd0cbf0c5ebd0ee04fe7d9f09666545b185750413c440e3e55";
-/// The folder it is unpacked to, inside LumaPort's own; a new version gets a new one.
+/// The folder it is unpacked to; a new version gets a new one. Also in packaging/windows/portable/installer.ini.
 const FOLDER: &str = "uxplay-1.73.7";
 
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
@@ -54,8 +54,17 @@ fn system32(name: &str) -> PathBuf {
     Path::new(&root).join("System32").join(name)
 }
 
+/// Where UxPlay's folder goes: LumaPort's own, or beside the program in the PortableApps.com
+/// version, whose rules keep programs out of its Data folder.
+fn programs() -> anyhow::Result<PathBuf> {
+    match crate::config::portable() {
+        Some(root) => Ok(root.join("App").join("LumaPort")),
+        None => crate::config::dir(),
+    }
+}
+
 pub fn uxplay(program: &str) -> Option<PathBuf> {
-    let path = crate::config::dir().ok()?.join(FOLDER).join("bin").join(format!("{program}.exe"));
+    let path = programs().ok()?.join(FOLDER).join("bin").join(format!("{program}.exe"));
     path.is_file().then_some(path)
 }
 
@@ -71,7 +80,7 @@ pub fn can_install() -> bool {
 /// Downloads what is missing. Only called after a yes.
 pub fn install() -> Result<(), String> {
     if uxplay("uxplay").is_none() {
-        let dir = crate::config::dir().map_err(|e| format!("{e:#}"))?;
+        let dir = programs().map_err(|e| format!("{e:#}"))?;
         let zip = dir.join("uxplay-download.zip");
         let new = dir.join("uxplay-new");
         let done = download(&zip).and_then(|()| unpack(&zip, &new, &dir.join(FOLDER)));

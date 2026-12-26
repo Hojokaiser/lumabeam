@@ -2,11 +2,11 @@
 Type=Application
 Name=LumaPort
 GenericName=Screen Mirroring Receiver
-Comment=Beam your iPhone, iPad or Mac onto the screen
+Comment=Show your iPhone, iPad or Mac on the screen
 Exec=lumaport
 Icon=lumaport
 Terminal=false
 Categories=AudioVideo;Video;Network;
-Keywords=Screen Mirroring;Mirror;Wireless Display;Beam;
+Keywords=Screen Mirroring;Mirror;Wireless Display;
 StartupNotify=true
 StartupWMClass=lumaport
