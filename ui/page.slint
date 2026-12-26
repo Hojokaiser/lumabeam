@@ -899,6 +899,7 @@ component CornerLink inherits Rectangle {
     in property <bool> focused;
     callback clicked();
     in property <bool> quiet;
+    in property <length> size: 1.1rem;
     property <color> base: root.quiet ? Theme.muted : Theme.accent;
     property <color> tint: touch.has-hover ? root.base.brighter(25%) : root.base;
     width: line.preferred-width;
@@ -922,7 +923,7 @@ component CornerLink inherits Rectangle {
         Text {
             text: root.text;
             color: root.tint;
-            font-size: 1.1rem;
+            font-size: root.size;
             font-weight: 600;
             vertical-alignment: center;
         }
@@ -1120,12 +1121,13 @@ export component OnePage inherits Rectangle {
             x: parent.width - self.width - 2rem;
             y: root.height - self.height - 1.6rem;
             width: corner.preferred-width;
-            height: 10rem;
+            height: 7rem;
             corner := HorizontalLayout {
                 spacing: 0.4rem;
                 VerticalLayout {
-                    alignment: end;
                     CornerLink {
+                        height: 3.5rem;
+                        size: 1.25rem;
                         icon: @image-url("icons/coffee.svg");
                         text: "Buy me a coffee";
                         focused: root.remote-focus == 5 && !root.panel-open;
@@ -1134,6 +1136,8 @@ export component OnePage inherits Rectangle {
                         }
                     }
                     CornerLink {
+                        height: 3.5rem;
+                        size: 1.25rem;
                         icon: @image-url("icons/download.svg");
                         text: "Download";
                         focused: root.remote-focus == 6 && !root.panel-open;
@@ -1144,9 +1148,8 @@ export component OnePage inherits Rectangle {
                 }
                 Image {
                     source: @image-url("icons/qr.svg");
-                    width: 10rem;
-                    height: 10rem;
-                    image-rendering: pixelated;
+                    width: 7rem;
+                    height: 7rem;
                     TouchArea {
                         mouse-cursor: pointer;
                         clicked => {
@@ -1159,7 +1162,7 @@ export component OnePage inherits Rectangle {
 
         if root.can-fullscreen: Rectangle {
             x: parent.width - self.width - 2rem;
-            y: root.height - self.height - 12.6rem;
+            y: root.height - self.height - 9.6rem;
             width: 4rem;
             height: 4rem;
             border-radius: 0.9rem;

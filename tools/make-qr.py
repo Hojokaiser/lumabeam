@@ -23,7 +23,7 @@ for y in range(n):
         while x < n and code.data[y * n + x] & 1:
             x += 1
         if x > start:
-            path += f"M{start + 4} {y + 4}h{x - start}v1h-{x - start}z"
+            path += f"M{start + 2} {y + 2}h{x - start}v1h-{x - start}z"
         x += 1
-# With the 4 empty modules around it that readers need
-print(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {n + 8} {n + 8}" width="{n + 8}" height="{n + 8}"><rect width="{n + 8}" height="{n + 8}" fill="#fff"/><path fill="#0b0f16" d="{path}"/></svg>')
+# A soft grey, and an edge of 2 modules: enough for phones, and quiet in the dark window
+print(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {n + 4} {n + 4}" width="{n + 4}" height="{n + 4}"><rect width="{n + 4}" height="{n + 4}" rx="1.5" fill="#c3ccd8"/><path fill="#0b0f16" d="{path}"/></svg>')
