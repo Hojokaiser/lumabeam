@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <!-- LumaPort: the picture of a phone and a Mac is beamed up onto the big screen, in LumaCast's palette. -->
+  <defs>
+    <linearGradient id="beam" gradientUnits="userSpaceOnUse" x1="64" y1="56" x2="64" y2="114">
+      <stop offset="0" stop-color="#FFF3C4"/>
+      <stop offset="1" stop-color="#8CC8FF" stop-opacity="0.32"/>
+    </linearGradient>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#5FB3FF"/>
+      <stop offset="1" stop-color="#D9EEFF"/>
+    </linearGradient>
+  </defs>
+  <rect x="8" y="8" width="112" height="112" rx="26" fill="#0E1116"/>
+  <rect x="8.75" y="8.75" width="110.5" height="110.5" rx="25.25" fill="none" stroke="#263243" stroke-width="1.5"/>
+  <path d="M42 60H86L109 113H19Z" fill="url(#beam)"/>
+  <svg x="33" y="22" width="62" height="32" viewBox="0 0 62 32" preserveAspectRatio="xMidYMid slice"><rect width="62" height="32" fill="url(#sky)"/><circle cx="31" cy="12" r="6.5" fill="#FFF3C4"/><path d="M0 32V24L14 14L27 25L41 17L62 29V32Z" fill="#1F5F9E"/></svg>
+  <rect x="30" y="19" width="68" height="38" rx="6" fill="none" stroke="#F2F4F8" stroke-width="6"/>
+  <rect x="46.5" y="62.5" width="5" height="5" rx="0.90" fill="#1F5F9E"/>
+  <rect x="55.8" y="61.8" width="4.4" height="4.4" rx="0.79" fill="#5FB3FF"/>
+  <rect x="64.5" y="63.5" width="5" height="5" rx="0.90" fill="#2F7FCC"/>
+  <rect x="74.8" y="61.8" width="4.4" height="4.4" rx="0.79" fill="#1F5F9E"/>
+  <rect x="52.2" y="70.2" width="3.6" height="3.6" rx="0.65" fill="#2F7FCC"/>
+  <rect x="61.1" y="71.1" width="3.8" height="3.8" rx="0.68" fill="#1F5F9E"/>
+  <rect x="70.3" y="71.3" width="3.4" height="3.4" rx="0.61" fill="#5FB3FF"/>
+  <rect x="80.3" y="71.3" width="3.4" height="3.4" rx="0.61" fill="#2F7FCC"/>
+  <svg x="33" y="84" width="11" height="22" viewBox="0 0 62 32" preserveAspectRatio="xMidYMid slice"><rect width="62" height="32" fill="url(#sky)"/><circle cx="31" cy="12" r="6.5" fill="#FFF3C4"/><path d="M0 32V24L14 14L27 25L41 17L62 29V32Z" fill="#1F5F9E"/></svg>
+  <rect x="32" y="83" width="13" height="24" rx="3.6" fill="none" stroke="#F2F4F8" stroke-width="2.8"/>
+  <svg x="58" y="83" width="34" height="20" viewBox="0 0 62 32" preserveAspectRatio="xMidYMid slice"><rect width="62" height="32" fill="url(#sky)"/><circle cx="31" cy="12" r="6.5" fill="#FFF3C4"/><path d="M0 32V24L14 14L27 25L41 17L62 29V32Z" fill="#1F5F9E"/></svg>
+  <rect x="57" y="82" width="36" height="22" rx="2.8" fill="none" stroke="#F2F4F8" stroke-width="2.8"/>
+  <path d="M50 105H100C100 107.6 98 108.6 95.5 108.6H54.5C52 108.6 50 107.6 50 105Z" fill="#F2F4F8"/>
+</svg>
